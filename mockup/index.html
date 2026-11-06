@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AccentTrainer prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Charis+SIL:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4F9; --surface:#FFFFFF; --ink:#17204A; --ink-soft:#56608A; --line:#D9DEEC;
+  --cobalt:#2F4BE0; --cobalt-ink:#FFFFFF; --mark:#FFD34D;
+  --ok:#1F8F5F; --ok-bg:#DDF3E8; --close:#B07800; --close-bg:#FCEFC9; --bad:#C93838; --bad-bg:#FBE1E1;
+  --tongue:#E97A8C; --lip:#C9566B; --teeth:#FFFFFF; --mouth:#5A1E2C;
+  --display:"Bricolage Grotesque", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", system-ui, sans-serif;
+  --ipa:"Charis SIL", "Doulos SIL", "Gentium Plus", "Noto Serif", serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#10142B; --surface:#1A2042; --ink:#E8EBF7; --ink-soft:#A3AACB; --line:#2E3663;
+    --cobalt:#7B8FFF; --cobalt-ink:#0D1130; --mark:#E8B923;
+    --ok:#5ED19B; --ok-bg:#163A2C; --close:#F0C04A; --close-bg:#3D3112; --bad:#FF7B7B; --bad-bg:#45191E;
+    --teeth:#F4F4F4; --mouth:#2A0B14;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#10142B; --surface:#1A2042; --ink:#E8EBF7; --ink-soft:#A3AACB; --line:#2E3663;
+  --cobalt:#7B8FFF; --cobalt-ink:#0D1130; --mark:#E8B923;
+  --ok:#5ED19B; --ok-bg:#163A2C; --close:#F0C04A; --close-bg:#3D3112; --bad:#FF7B7B; --bad-bg:#45191E;
+  --teeth:#F4F4F4; --mouth:#2A0B14;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:17px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px;border-radius:6px}
+.ipa{font-family:var(--ipa)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+/* header */
+header{border-bottom:1px solid var(--line);background:var(--surface)}
+.bar{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap}
+.brand{font:800 22px/1 var(--display);letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.brand .glyph{font:700 22px/1 var(--ipa);background:var(--mark);color:#17204A;width:34px;height:34px;display:grid;place-items:center;border-radius:9px}
+nav{display:flex;gap:4px;margin-left:auto;background:var(--paper);padding:4px;border-radius:12px}
+nav button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:700;color:var(--ink-soft)}
+nav button[aria-current="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.lang-pill{font-size:14px;color:var(--ink-soft)}
+
+main{padding:32px 0 64px}
+section[hidden]{display:none}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;max-width:18ch}
+h2{font-size:26px;font-weight:700}
+h3{font-size:19px;font-weight:700}
+.lede{color:var(--ink-soft);max-width:60ch;margin:12px 0 28px}
+
+/* onboarding */
+.langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.lang{border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:10px}
+.lang:hover{border-color:var(--cobalt)}
+.lang[aria-pressed="true"]{border-color:var(--cobalt);box-shadow:inset 0 0 0 1.5px var(--cobalt)}
+.lang strong{font:700 19px/1.2 var(--display)}
+.lang .native{color:var(--ink-soft);font-size:14px}
+.subs{display:flex;flex-wrap:wrap;gap:6px}
+.sub{font:15px/1 var(--ipa);padding:5px 8px;border-radius:7px;background:var(--paper)}
+.sub b{color:var(--bad);font-weight:700}
+.cta-row{margin-top:24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:700;background:var(--cobalt);color:var(--cobalt-ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.small{padding:7px 12px;font-size:15px;border-radius:9px}
+
+/* practice */
+.practice{display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start}
+.ex-list{display:flex;flex-direction:column;gap:6px;position:sticky;top:16px}
+.ex-list h3{font-size:15px;color:var(--ink-soft);margin:10px 0 4px;font-family:var(--body)}
+.ex{border:0;background:none;text-align:left;padding:9px 12px;border-radius:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.ex:hover{background:var(--surface)}
+.ex[aria-current="true"]{background:var(--surface);box-shadow:inset 3px 0 0 var(--cobalt)}
+.ex .s{font:15px var(--ipa);color:var(--ink-soft)}
+.ex .best{font-size:13px;font-weight:700;padding:2px 7px;border-radius:99px}
+
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px}
+.target-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.say{color:var(--ink-soft);font-size:15px;margin:0 0 4px}
+.word{font:800 clamp(44px,8vw,84px)/1 var(--display);letter-spacing:-.035em;margin:0;word-break:break-word}
+.word.sentence{font-size:clamp(30px,4.6vw,46px);line-height:1.1;letter-spacing:-.02em}
+.word mark{background:linear-gradient(transparent 62%, var(--mark) 62%);color:inherit;padding:0 .03em}
+.focus-sound{text-align:center;min-width:96px}
+.focus-sound .big{font:700 64px/1 var(--ipa);display:block}
+.focus-sound small{color:var(--ink-soft);font-size:13px}
+
+.tiles{display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 4px;align-items:flex-end}
+.tile{font:24px/1 var(--ipa);min-width:44px;padding:10px 10px 12px;text-align:center;border-radius:10px;background:var(--paper);border-bottom:3px solid var(--line);position:relative}
+.tile.gap{min-width:14px;padding:0;background:none;border:0}
+.tile.focus{border-bottom-color:var(--mark)}
+.tile.ok{background:var(--ok-bg);border-bottom-color:var(--ok)}
+.tile.close{background:var(--close-bg);border-bottom-color:var(--close)}
+.tile.bad{background:var(--bad-bg);border-bottom-color:var(--bad)}
+.tile .was{position:absolute;top:-20px;left:0;right:0;font-size:15px;color:var(--bad);font-weight:700}
+
+.recorder{margin-top:26px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.mic{width:84px;height:84px;border-radius:50%;border:0;background:var(--cobalt);color:var(--cobalt-ink);display:grid;place-items:center;position:relative}
+.mic svg{width:34px;height:34px}
+.mic.rec{background:var(--bad)}
+.mic.rec::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--bad);opacity:.5;animation:pulse 1.2s ease-out infinite}
+@keyframes pulse{from{transform:scale(.9);opacity:.6}to{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion: reduce){.mic.rec::after{animation:none}}
+canvas{width:100%;height:84px;display:block;border-radius:12px;background:var(--paper)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.status{color:var(--ink-soft);font-size:15px;margin-left:auto}
+select{font:inherit;font-size:15px;padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+
+/* analysis + feedback */
+.pipeline{margin-top:24px;padding:18px;border-radius:14px;background:var(--paper);list-style:none;display:flex;flex-direction:column;gap:8px}
+.pipeline li{display:flex;gap:10px;align-items:center;color:var(--ink-soft);font-size:15px}
+.pipeline li::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--line);flex:none}
+.pipeline li.done{color:var(--ink)}
+.pipeline li.done::before{background:var(--ok);border-color:var(--ok)}
+.pipeline li.now{color:var(--ink);font-weight:700}
+.pipeline li.now::before{border-color:var(--cobalt);border-top-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.feedback{margin-top:26px;border-top:1px solid var(--line);padding-top:24px}
+.verdict{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.score{font:800 56px/1 var(--display);letter-spacing:-.03em}
+.score small{font-size:20px;color:var(--ink-soft);font-weight:500}
+.heard{font-size:18px}
+.heard .ipa{color:var(--ink-soft)}
+.heard b.wrong{color:var(--bad)}
+.coach{display:grid;grid-template-columns:180px 1fr;gap:22px;margin-top:22px;align-items:start}
+.mouth{background:var(--paper);border-radius:16px;padding:12px;text-align:center}
+.mouth svg{width:100%;height:auto;display:block}
+.mouth figcaption{font-size:13px;color:var(--ink-soft);margin-top:6px}
+.nudge p{margin:0 0 12px;max-width:62ch}
+.nudge .why{color:var(--ink-soft)}
+.nudge .contrast{border-left:4px solid var(--mark);padding:2px 0 2px 14px}
+.pairs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pair{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.pair button{border:0;background:var(--surface);padding:7px 12px;font-weight:700}
+.pair button+button{border-left:1.5px solid var(--line)}
+.pair .no{color:var(--bad);text-decoration:line-through;text-decoration-thickness:2px}
+.pair .yes{color:var(--ok)}
+.success{background:var(--ok-bg);border-radius:14px;padding:16px 18px;margin-top:18px}
+
+/* progress */
+.stats{display:flex;gap:40px;flex-wrap:wrap;margin:8px 0 28px}
+.stat b{font:800 40px/1 var(--display);display:block}
+.stat span{color:var(--ink-soft);font-size:15px}
+.mastery{display:grid;gap:14px;max-width:720px}
+.mrow{display:grid;grid-template-columns:56px 1fr 52px;gap:14px;align-items:center}
+.mrow .ipa{font-size:30px;text-align:center}
+.mrow .lbl{font-size:15px}
+.meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:5px}
+.meter i{display:block;height:100%;background:var(--cobalt);border-radius:99px}
+.history{margin-top:32px;max-width:720px}
+.history ol{list-style:none;padding:0;margin:12px 0 0}
+.history li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.empty{color:var(--ink-soft)}
+.note{font-size:14px;color:var(--ink-soft);margin-top:14px}
+
+@media (max-width:760px){
+  .practice{grid-template-columns:1fr}
+  .ex-list{position:static;flex-direction:row;overflow-x:auto;padding-bottom:6px}
+  .ex-list h3{display:none}
+  .ex{flex:none;background:var(--surface)}
+  .stage{padding:20px}
+  .coach{grid-template-columns:1fr}
+  .mouth{max-width:200px}
+  nav{margin-left:0;width:100%}
+  nav button{flex:1}
+  .recorder{grid-template-columns:1fr;justify-items:center}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><span class="glyph" aria-hidden="true">ð</span>AccentTrainer</div>
+    <span class="lang-pill" id="langPill"></span>
+    <nav aria-label="Sections">
+      <button data-view="onboard" aria-current="true">Language</button>
+      <button data-view="practice">Practice</button>
+      <button data-view="progress">Progress</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Onboarding -->
+  <section id="view-onboard">
+    <h1>Say it. Hear what's off. Fix one sound at a time.</h1>
+    <p class="lede">Pick your first language. Every language swaps some English sounds for its own, so we start with the ones you're most likely to mix up.</p>
+    <div class="langs" id="langs" role="group" aria-label="Native language"></div>
+    <div class="cta-row">
+      <button class="btn" id="startBtn" disabled>Start practicing</button>
+      <span class="note" id="langNote"></span>
+    </div>
+  </section>
+
+  <!-- Practice -->
+  <section id="view-practice" hidden>
+    <div class="practice">
+      <div class="ex-list" id="exList" aria-label="Exercises"></div>
+      <div class="stage" id="stage">
+        <div class="target-head">
+          <div>
+            <p class="say">Say this</p>
+            <p class="word" id="word"></p>
+          </div>
+          <div class="focus-sound" id="focusSound"></div>
+        </div>
+        <div class="tiles" id="tiles" aria-label="Sounds in this exercise"></div>
+
+        <div class="recorder">
+          <button class="mic" id="mic" aria-label="Start recording">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+          </button>
+          <canvas id="wave" width="800" height="168" aria-hidden="true"></canvas>
+        </div>
+        <div class="controls">
+          <button class="btn ghost small" id="hearBtn">Hear it</button>
+          <button class="btn ghost small" id="playBtn" disabled>Play my attempt</button>
+          <button class="btn ghost small" id="simBtn">Skip mic, simulate an attempt</button>
+          <label class="status">Demo result
+            <select id="mode">
+              <option value="auto">Improves each try</option>
+              <option value="mistake">Always the typical mistake</option>
+              <option value="correct">Always correct</option>
+              <option value="asr">Use browser speech recognition</option>
+            </select>
+          </label>
+        </div>
+        <div id="analysis"></div>
+        <div id="feedback"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Progress -->
+  <section id="view-progress" hidden>
+    <h2>Your trouble sounds</h2>
+    <p class="lede" id="progLede"></p>
+    <div class="stats" id="stats"></div>
+    <div class="mastery" id="mastery"></div>
+    <div class="history"><h3>Recent attempts</h3><ol id="history"></ol></div>
+  </section>
+</main>
+
+<script>
+/* ---------- Data: sounds, words, L1 error map ---------- */
+const SOUNDS = {
+  'ð': {name:'"th" in this', mouth:'teeth',
+    tip:'Put the tip of your tongue lightly between your top and bottom teeth, then hum as air flows over it. You should feel a buzz on your tongue.',
+    contrast:{z:'/z/ buzzes behind your teeth with the tongue hidden. For /ð/ the tongue has to peek out.',
+              d:'/d/ is a quick tap behind the teeth. /ð/ is smooth and continuous — you can hold it: ððððð.',
+              t:'/t/ stops the air and has no voice. Keep the air flowing and add your voice.'},
+    pairs:[['zis','this'],['dare','there'],['breeze','breathe']]},
+  'θ': {name:'"th" in think', mouth:'teeth',
+    tip:'Same tongue position as "this", but whisper it: no voice, just air sliding over the tongue.',
+    contrast:{s:'/s/ hisses behind the teeth. Bring the tongue forward until it touches your top teeth.',
+              t:'/t/ is a short pop. /θ/ is a soft stream of air you can hold: θθθθ.',
+              f:'/f/ uses your lip. For /θ/ the lips stay relaxed and the tongue does the work.'},
+    pairs:[['sink','think'],['tree','three'],['mouse','mouth']]},
+  'p': {name:'"p" in pizza', mouth:'lips',
+    tip:'Press your lips together, build up air, then release it with a strong puff. Hold a sheet of paper in front of your mouth: it should flutter on "p", not on "b".',
+    contrast:{b:'/b/ uses your voice and no puff. /p/ is silent at first, then bursts with air.'},
+    pairs:[['bark','park'],['bear','pear'],['bizza','pizza']]},
+  'v': {name:'"v" in very', mouth:'lipteeth',
+    tip:'Rest your top teeth gently on your bottom lip and push voiced air through. It should buzz and tickle your lip.',
+    contrast:{f:'/f/ is the same position, but whispered. Add your voice for /v/.',
+              b:'/b/ closes both lips. For /v/ your lips never touch each other.',
+              w:'/w/ rounds the lips with no teeth. For /v/ your teeth must touch your lip.'},
+    pairs:[['ban','van'],['fan','van'],['wet','vet']]},
+  'w': {name:'"w" in west', mouth:'round',
+    tip:'Round your lips like you\'re blowing out a candle ("oo"), then open into the vowel. Your teeth should not touch your lip.',
+    contrast:{v:'/v/ puts your top teeth on your lower lip. /w/ uses only rounded lips.'},
+    pairs:[['vest','west'],['vine','wine'],['vet','wet']]},
+  'r': {name:'"r" in rice', mouth:'curl',
+    tip:'Pull your tongue back and curl the tip up slightly without touching the roof of your mouth. Round your lips a little.',
+    contrast:{l:'/l/ touches the ridge behind your teeth. For /r/ nothing touches.'},
+    pairs:[['lice','rice'],['light','right'],['glass','grass']]},
+  'l': {name:'"l" in light', mouth:'tip',
+    tip:'Touch the tip of your tongue to the bump just behind your upper front teeth and let air flow around the sides.',
+    contrast:{r:'/r/ never touches the roof. For /l/ press the tongue tip firmly behind the teeth.'},
+    pairs:[['right','light'],['road','load'],['pray','play']]},
+  'ʃ': {name:'"sh" in shop', mouth:'round',
+    tip:'Push your lips forward, raise your tongue close to the roof without touching it, and let one long "shhh" flow.',
+    contrast:{'tʃ':'/tʃ/ starts with a stop (t + sh). For /ʃ/ the air never stops.',
+              s:'/s/ is sharper, with lips spread. Round your lips and pull the tongue back a little for /ʃ/.'},
+    pairs:[['chop','shop'],['chair','share'],['sip','ship']]},
+  'ɪ': {name:'"i" in ship', mouth:'relaxed',
+    tip:'Keep it short and relaxed: drop your jaw a little and don\'t stretch your lips into a smile. Just a quick "ih".',
+    contrast:{'iː':'/iː/ is long and tense, with a smile. /ɪ/ is short and lazy.'},
+    pairs:[['sheep','ship'],['leave','live'],['seat','sit']]},
+};
+
+// sound = the trouble sound this word trains; heard = how the word sounds with each substitution
+const WORDS = {
+  this:{ph:['ð','ɪ','s'],sound:'ð',heard:{z:'zis',d:'dis',t:'tis'}},
+  the:{ph:['ð','ə'],sound:'ð',heard:{z:'ze',d:'de',t:'te'}},
+  mother:{ph:['m','ʌ','ð','ər'],sound:'ð',heard:{z:'mozer',d:'moder',t:'moter'}},
+  think:{ph:['θ','ɪ','ŋ','k'],sound:'θ',heard:{s:'sink',t:'tink',f:'fink'}},
+  three:{ph:['θ','r','iː'],sound:'θ',heard:{s:'sree',t:'tree',f:'free'}},
+  pizza:{ph:['p','iː','t','s','ə'],sound:'p',heard:{b:'bizza'}},
+  park:{ph:['p','ɑː','r','k'],sound:'p',heard:{b:'bark'}},
+  very:{ph:['v','ɛ','r','i'],sound:'v',heard:{f:'fery',b:'bery',w:'wery'}},
+  van:{ph:['v','æ','n'],sound:'v',heard:{f:'fan',b:'ban',w:'wan'}},
+  west:{ph:['w','ɛ','s','t'],sound:'w',heard:{v:'vest'}},
+  wet:{ph:['w','ɛ','t'],sound:'w',heard:{v:'vet'}},
+  rice:{ph:['r','aɪ','s'],sound:'r',heard:{l:'lice'}},
+  right:{ph:['r','aɪ','t'],sound:'r',heard:{l:'light'}},
+  light:{ph:['l','aɪ','t'],sound:'l',heard:{r:'right'}},
+  shop:{ph:['ʃ','ɒ','p'],sound:'ʃ',heard:{'tʃ':'chop',s:'sop'}},
+  ship:{ph:['ʃ','ɪ','p'],sound:'ɪ',heard:{'iː':'sheep'}},
+  i:{ph:['aɪ']}, is:{ph:['ɪ','z']}, best:{ph:['b','ɛ','s','t']}, we:{ph:['w','iː'],sound:'w',heard:{v:'vee'}},
+  have:{ph:['h','æ','v'],sound:'v',heard:{f:'haf',b:'hab',w:'haw'}}, a:{ph:['ə']}, turn:{ph:['t','ɜː','n']}, at:{ph:['ə','t']},
+};
+
+const EXERCISES = [
+  {id:'this',words:['this']},{id:'mother',words:['mother']},
+  {id:'think',words:['think']},{id:'three',words:['three']},
+  {id:'pizza',words:['pizza']},{id:'park',words:['park']},
+  {id:'very',words:['very']},{id:'van',words:['van']},
+  {id:'west',words:['west']},{id:'rice',words:['rice']},{id:'light',words:['light']},
+  {id:'shop',words:['shop']},{id:'ship',words:['ship']},
+  {id:'s-pizza',words:['i','think','this','is','the','best','pizza'],sentence:true},
+  {id:'s-van',words:['we','have','a','very','wet','van'],sentence:true},
+  {id:'s-light',words:['turn','right','at','the','light'],sentence:true},
+];
+
+// Substitutions each L1 typically makes: target phoneme -> likely replacements (most common first)
+const L1_ERROR_MAP = {
+  russian:{label:'Russian',native:'Русский',subs:{'ð':['z','d'],'θ':['s','t'],'w':['v'],'ɪ':['iː']},
+    why:{'ð':'Russian has no "th" sounds, so the closest Russian sound, /z/, steps in.','w':'Russian has no /w/; /v/ feels like the nearest match.'}},
+  arabic:{label:'Arabic',native:'العربية',subs:{'p':['b'],'v':['f']},
+    why:{'p':'Arabic has /b/ but no /p/, so "pizza" naturally comes out as "bizza".','v':'Most Arabic dialects have /f/ but no /v/.'}},
+  vietnamese:{label:'Vietnamese',native:'Tiếng Việt',subs:{'p':['b'],'θ':['t'],'ð':['z','d'],'ʃ':['s']},
+    why:{'p':'Vietnamese rarely starts words with /p/, so it is often voiced as /b/.','θ':'Vietnamese has no "th" sounds; /t/ is the closest.'}},
+  spanish:{label:'Spanish',native:'Español',subs:{'v':['b'],'ʃ':['tʃ'],'ɪ':['iː']},
+    why:{'v':'In Spanish, "b" and "v" are pronounced the same way.','ɪ':'Spanish has one "i" vowel, so "ship" and "sheep" sound alike.'}},
+  mandarin:{label:'Mandarin',native:'中文',subs:{'θ':['s'],'v':['w'],'r':['l'],'ɪ':['iː']},
+    why:{'θ':'Mandarin has no "th"; /s/ is the closest sound.','v':'Mandarin has no /v/, and /w/ is the nearest.'}},
+  japanese:{label:'Japanese',native:'日本語',subs:{'r':['l'],'l':['r'],'θ':['s'],'v':['b']},
+    why:{'r':'Japanese has one sound between English /r/ and /l/, so the two blur together.','l':'Japanese has one sound between English /r/ and /l/, so the two blur together.'}},
+  hindi:{label:'Hindi',native:'हिन्दी',subs:{'w':['v'],'v':['w'],'θ':['t'],'ð':['d']},
+    why:{'w':'Hindi uses one sound for both English /v/ and /w/.','ð':'Hindi has a dental /d̪/ that replaces English /ð/.'}},
+};
+
+/* ---------- State ---------- */
+const store = {
+  get(k,d){try{const v=localStorage.getItem('at.'+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('at.'+k,JSON.stringify(v))}catch(e){}}
+};
+const state = {
+  l1: store.get('l1', null),
+  exId: null,
+  tries: {},              // exId -> attempt count this session
+  progress: store.get('progress', {}), // l1 -> {best:{sound:score}, history:[...]}
+  audioUrl: null,
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const exText = ex => ex.words.map((w,i)=> i===0 && ex.sentence ? w[0].toUpperCase()+w.slice(1) : (w==='i'?'I':w)).join(' ');
+
+function exercisesFor(l1){
+  const subs = L1_ERROR_MAP[l1].subs;
+  return EXERCISES.filter(ex => ex.words.some(w => WORDS[w].sound && subs[WORDS[w].sound]));
+}
+function troubleWords(ex){ // words in this exercise the user's L1 is likely to get wrong
+  const subs = L1_ERROR_MAP[state.l1].subs;
+  return ex.words.filter(w => WORDS[w].sound && subs[WORDS[w].sound]);
+}
+function prog(){ return state.progress[state.l1] ||= {best:{}, history:[]}; }
+
+/* ---------- Navigation ---------- */
+function show(view){
+  if(view!=='onboard' && !state.l1) view='onboard';
+  for(const v of ['onboard','practice','progress']) $('#view-'+v).hidden = v!==view;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.view===view));
+  if(view==='practice') renderPractice();
+  if(view==='progress') renderProgress();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.view));
+
+/* ---------- Onboarding ---------- */
+function renderLangs(){
+  $('#langs').innerHTML = Object.entries(L1_ERROR_MAP).map(([k,l]) => `
+    <button class="lang" data-l1="${k}" aria-pressed="${state.l1===k}">
+      <span><strong>${l.label}</strong> <span class="native">${l.native}</span></span>
+      <span class="subs">${Object.entries(l.subs).map(([t,r]) => `<span class="sub">/${t}/ → <b>/${r[0]}/</b></span>`).join('')}</span>
+    </button>`).join('');
+  document.querySelectorAll('.lang').forEach(b => b.onclick = () => {
+    state.l1 = b.dataset.l1; state.exId = null; store.set('l1', state.l1); renderLangs();
+  });
+  $('#startBtn').disabled = !state.l1;
+  $('#langPill').textContent = state.l1 ? 'Native language: '+L1_ERROR_MAP[state.l1].label : '';
+  $('#langNote').textContent = state.l1 ? `${exercisesFor(state.l1).length} exercises picked for ${L1_ERROR_MAP[state.l1].label} speakers` : 'Choose a language to continue';
+}
+$('#startBtn').onclick = () => show('practice');
+
+/* ---------- Practice ---------- */
+function renderPractice(){ renderList(); renderTarget(); }
+function renderList(){
+  const list = exercisesFor(state.l1);
+  if(!state.exId || !list.find(e=>e.id===state.exId)) state.exId = list[0].id;
+  const words = list.filter(e=>!e.sentence), sents = list.filter(e=>e.sentence);
+  const item = ex => {
+    const tw = troubleWords(ex), best = (prog().bestEx ||= {})[ex.id];
+    return `<button class="ex" data-id="${ex.id}" aria-current="${ex.id===state.exId}">
+      <span>${esc(exText(ex))}</span>
+      ${best ? `<span class="best" style="background:${best>=85?'var(--ok-bg)':'var(--close-bg)'}">${best}</span>` : `<span class="s">/${[...new Set(tw.map(w=>WORDS[w].sound))].join(' ')}/</span>`}
+    </button>`;
+  };
+  $('#exList').innerHTML = `<h3>Words</h3>${words.map(item).join('')}${sents.length?`<h3>Sentences</h3>${sents.map(item).join('')}`:''}`;
+  document.querySelectorAll('.ex').forEach(b => b.onclick = () => { state.exId=b.dataset.id; resetAttempt(); renderPractice(); });
+}
+function currentEx(){ return EXERCISES.find(e=>e.id===state.exId); }
+
+function renderTarget(result){
+  const ex = currentEx(), tw = troubleWords(ex);
+  const focus = WORDS[tw[0]].sound;
+  $('#word').className = 'word' + (ex.sentence?' sentence':'');
+  $('#word').innerHTML = ex.words.map((w,i) => {
+    const t = esc(exText({words:[w],sentence:ex.sentence && i===0}));
+    return tw.includes(w) ? `<mark>${t}</mark>` : t;
+  }).join(' ');
+  const sounds = [...new Set(tw.map(w=>WORDS[w].sound))];
+  $('#focusSound').innerHTML = `<span class="big ipa">${sounds.join(' ')}</span><small>${sounds.length>1?'sounds to watch':SOUNDS[focus].name}</small>`;
+  // phoneme tiles
+  const tiles = [];
+  ex.words.forEach((w,wi) => {
+    if(wi) tiles.push('<span class="tile gap"></span>');
+    const W = WORDS[w], r = result && result.words[wi];
+    W.ph.forEach(p => {
+      const isTarget = W.sound===p && tw.includes(w);
+      let cls = 'tile';
+      if(result) cls += isTarget && r.status!=='ok' ? (r.status==='bad'?' bad':' close') : ' ok';
+      else if(isTarget) cls += ' focus';
+      const was = result && isTarget && r.status==='bad' ? `<span class="was ipa">${r.sub}</span>` : '';
+      tiles.push(`<span class="${cls} ipa">${was}${p}</span>`);
+    });
+  });
+  $('#tiles').innerHTML = tiles.join('');
+}
+
+/* ---------- Audio: TTS, recording, waveform ---------- */
+function speak(text, rate=.8){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=rate;
+  speechSynthesis.speak(u);
+}
+$('#hearBtn').onclick = () => speak(exText(currentEx()));
+
+const canvas = $('#wave'), ctx = canvas.getContext('2d');
+function drawIdle(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--line');
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0,canvas.height/2); ctx.lineTo(canvas.width,canvas.height/2); ctx.stroke();
+}
+let rec = null; // {stream, recorder, analyser, raf, timer, recog, transcript}
+async function startRecording(){
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ $('#analysis').innerHTML = `<p class="note">Microphone isn't available (${esc(e.name||'blocked')}). Allow mic access in your browser, or use "Skip mic, simulate an attempt".</p>`; return; }
+  const ac = new (window.AudioContext||window.webkitAudioContext)();
+  const analyser = ac.createAnalyser(); analyser.fftSize = 2048;
+  ac.createMediaStreamSource(stream).connect(analyser);
+  const chunks = [], recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = () => {
+    if(state.audioUrl) URL.revokeObjectURL(state.audioUrl);
+    state.audioUrl = URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));
+    $('#playBtn').disabled = false;
+  };
+  recorder.start();
+  rec = {stream, recorder, ac, analyser, transcript:null};
+  // optional live transcript
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if($('#mode').value==='asr' && SR){
+    const r = new SR(); r.lang='en-US'; r.maxAlternatives=1;
+    r.onresult = e => { rec && (rec.transcript = e.results[0][0].transcript); };
+    try{ r.start(); rec.recog = r; }catch(e){}
+  }
+  const buf = new Uint8Array(analyser.fftSize);
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--cobalt');
+  (function loop(){
+    analyser.getByteTimeDomainData(buf);
+    ctx.clearRect(0,0,canvas.width,canvas.height); ctx.strokeStyle=ink; ctx.lineWidth=3; ctx.beginPath();
+    for(let i=0;i<buf.length;i++){ const x=i/buf.length*canvas.width, y=buf[i]/255*canvas.height; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    ctx.stroke(); rec.raf = requestAnimationFrame(loop);
+  })();
+  rec.timer = setTimeout(stopRecording, currentEx().sentence ? 6000 : 3500);
+  $('#mic').classList.add('rec'); $('#mic').setAttribute('aria-label','Stop recording');
+  $('#analysis').innerHTML = `<p class="note">Listening… tap the mic again when you're done.</p>`;
+  $('#feedback').innerHTML = '';
+}
+function stopRecording(){
+  if(!rec) return;
+  const r = rec; rec = null;
+  clearTimeout(r.timer); cancelAnimationFrame(r.raf);
+  r.recorder.stop(); r.stream.getTracks().forEach(t=>t.stop()); r.ac.close();
+  if(r.recog) try{ r.recog.stop(); }catch(e){}
+  $('#mic').classList.remove('rec'); $('#mic').setAttribute('aria-label','Start recording');
+  drawIdle();
+  // give speech recognition a moment to deliver its final result
+  setTimeout(() => analyze(r.transcript), r.recog ? 600 : 0);
+}
+$('#mic').onclick = () => rec ? stopRecording() : startRecording();
+$('#playBtn').onclick = () => state.audioUrl && new Audio(state.audioUrl).play();
+$('#simBtn').onclick = () => { $('#feedback').innerHTML=''; analyze(null); };
+
+/* ---------- "AI" analysis (simulated, mirrors the real pipeline in docs/BLUEPRINT.md) ---------- */
+function simulate(ex, transcript){
+  const subs = L1_ERROR_MAP[state.l1].subs, mode = $('#mode').value;
+  const n = state.tries[ex.id] = (state.tries[ex.id]||0) + 1;
+  const spoken = transcript ? transcript.toLowerCase().replace(/[^a-z' ]/g,'').split(/\s+/) : null;
+  const words = ex.words.map((w,i) => {
+    const W = WORDS[w];
+    if(!W.sound || !subs[W.sound]) return {status:'ok'};
+    const sub = subs[W.sound][(n-1) % subs[W.sound].length];
+    if(mode==='correct') return {status:'ok'};
+    if(mode==='mistake') return {status:'bad', sub};
+    if(mode==='asr' && spoken){
+      const said = spoken[i]||'';
+      if(said===w) return {status:'ok'};
+      const hit = Object.entries(W.heard||{}).find(([,h]) => h===said);
+      return hit ? {status:'bad', sub:hit[0]} : {status:'close', sub};
+    }
+    // auto: typical mistake -> almost there -> correct
+    return n===1 ? {status:'bad', sub} : n===2 ? {status:'close', sub} : {status:'ok'};
+  });
+  const bad = words.filter(w=>w.status==='bad').length, close = words.filter(w=>w.status==='close').length;
+  const score = Math.max(30, Math.min(99, 96 - bad*(ex.sentence?14:38) - close*(ex.sentence?7:18) - Math.round(Math.random()*5)));
+  const heard = ex.words.map((w,i) => words[i].status==='bad' ? (WORDS[w].heard?.[words[i].sub] || w) : (w==='i'?'I':w));
+  return {words, score, heard, transcript, n};
+}
+
+const STEPS = ['Trimming silence','Recognizing the sounds you made','Lining them up with the target','Comparing with common LANG patterns','Writing your tip'];
+function analyze(transcript){
+  const ex = currentEx(), lang = L1_ERROR_MAP[state.l1].label;
+  const steps = STEPS.map(s=>s.replace('LANG',lang));
+  let i = 0;
+  const paint = () => $('#analysis').innerHTML = `<ol class="pipeline" aria-live="polite">${steps.map((s,k)=>`<li class="${k<i?'done':k===i?'now':''}">${s}</li>`).join('')}</ol>`;
+  paint();
+  const fast = matchMedia('(prefers-reduced-motion: reduce)').matches ? 80 : 280;
+  const t = setInterval(() => { i++; paint(); if(i>=steps.length){ clearInterval(t); setTimeout(()=>{ $('#analysis').innerHTML=''; showFeedback(ex, simulate(ex, transcript)); }, 150); } }, fast);
+}
+
+function showFeedback(ex, r){
+  renderTarget(r);
+  const L = L1_ERROR_MAP[state.l1];
+  // record progress per trouble sound
+  const P = prog();
+  troubleWords(ex).forEach(w => { const s = WORDS[w].sound; P.best[s] = Math.max(P.best[s]||0, r.score); });
+  (P.bestEx ||= {})[ex.id] = Math.max(P.bestEx[ex.id]||0, r.score);
+  P.history.unshift({ex:exText(ex), score:r.score, at:Date.now()}); P.history = P.history.slice(0,30);
+  store.set('progress', state.progress);
+
+  const focusIdx = r.words.findIndex(w=>w.status!=='ok');
+  const heardHtml = r.heard.map((h,i)=> r.words[i].status==='bad' ? `<b class="wrong">${esc(h)}</b>` : esc(h)).join(' ');
+  let body;
+  if(focusIdx<0){
+    body = `<div class="success"><h3>That's it.</h3><p style="margin:6px 0 0">Every sound landed. ${r.n>1?`You fixed it in ${r.n} tries. `:''}Try it in a sentence next, or move on to another word.</p></div>`;
+  } else {
+    const w = ex.words[focusIdx], s = WORDS[w].sound, S = SOUNDS[s], st = r.words[focusIdx];
+    const isClose = st.status==='close';
+    const why = L.why[s] || `${L.label} doesn't use /${s}/ the way English does, so /${st.sub}/ tends to replace it.`;
+    body = `
+    <div class="coach">
+      <figure class="mouth" style="margin:0">${mouthSVG(S.mouth)}<figcaption>Mouth position for /${s}/</figcaption></figure>
+      <div class="nudge">
+        <h3 style="margin-bottom:10px">${isClose ? `Almost — your /${s}/ in "${w}" is getting close.` : `In "${w}", your /${s}/ came out as /${st.sub}/.`}</h3>
+        ${isClose ? '' : `<p class="why">${esc(why)}</p>`}
+        <p>${esc(S.tip)}</p>
+        ${S.contrast[st.sub] ? `<p class="contrast">${esc(S.contrast[st.sub])}</p>` : ''}
+        <p style="margin:16px 0 4px"><strong>Warm up with pairs.</strong> Tap each word to hear the difference, then say both.</p>
+        <div class="pairs">${S.pairs.map(([no,yes])=>`<span class="pair"><button class="no" data-say="${esc(no)}">${esc(no)}</button><button class="yes" data-say="${esc(yes)}">${esc(yes)}</button></span>`).join('')}</div>
+      </div>
+    </div>`;
+  }
+  $('#feedback').innerHTML = `
+    <div class="feedback" aria-live="polite">
+      <div class="verdict">
+        <div class="score">${r.score}<small>/100</small></div>
+        <div class="heard">
+          <div>We heard: ${heardHtml}</div>
+          <div class="note" style="margin:2px 0 0">Target: ${esc(exText(ex))}${r.transcript?` · Speech recognition: "${esc(r.transcript)}"`:''}</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          ${focusIdx>=0?`<button class="btn ghost small" data-say="${esc(r.heard.join(' '))}">Hear what you said</button>`:''}
+          <button class="btn small" id="againBtn">${focusIdx<0?'Next exercise':'Try again'}</button>
+        </div>
+      </div>
+      ${body}
+    </div>`;
+  document.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say));
+  $('#againBtn').onclick = () => {
+    if(focusIdx<0){ const list = exercisesFor(state.l1), k = list.findIndex(e=>e.id===ex.id); state.exId = list[(k+1)%list.length].id; resetAttempt(); renderPractice(); }
+    else { $('#feedback').innerHTML=''; renderTarget(); $('#mic').focus(); }
+  };
+  renderList();
+}
+function resetAttempt(){ $('#feedback').innerHTML=''; $('#analysis').innerHTML=''; $('#playBtn').disabled=true; }
+
+/* ---------- Mouth illustrations (front view) ---------- */
+function mouthSVG(kind){
+  const lips = (rx,ry) => `<ellipse cx="100" cy="80" rx="${rx}" ry="${ry}" fill="var(--mouth)" stroke="var(--lip)" stroke-width="10"/>`;
+  const upperTeeth = y => `<rect x="62" y="${y}" width="76" height="16" rx="4" fill="var(--teeth)"/>`;
+  const lowerTeeth = y => `<rect x="66" y="${y}" width="68" height="13" rx="4" fill="var(--teeth)"/>`;
+  const arrow = (x1,y1,x2,y2) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="var(--cobalt)" stroke-width="4" stroke-linecap="round" marker-end="url(#ah)"/>`;
+  const defs = `<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--cobalt)"/></marker></defs>`;
+  const parts = {
+    teeth:   lips(62,34)+upperTeeth(52)+lowerTeeth(96)+`<ellipse cx="100" cy="84" rx="34" ry="11" fill="var(--tongue)"/>`+arrow(150,84,182,84),
+    lips:    `<path d="M40 80 Q100 58 160 80 Q100 102 40 80Z" fill="var(--lip)"/><path d="M44 80 H156" stroke="var(--mouth)" stroke-width="3"/>`+[0,1,2].map(k=>`<path d="M172 ${66+k*14} q8 -4 16 0" stroke="var(--cobalt)" stroke-width="4" fill="none" stroke-linecap="round"/>`).join(''),
+    lipteeth:lips(60,30)+upperTeeth(56)+`<path d="M44 92 Q100 70 156 92 Q100 118 44 92Z" fill="var(--lip)"/>`+arrow(150,70,182,60),
+    round:   lips(28,26)+`<ellipse cx="100" cy="92" rx="16" ry="8" fill="var(--tongue)"/>`+arrow(100,30,100,46),
+    curl:    lips(56,36)+upperTeeth(48)+lowerTeeth(100)+`<path d="M62 104 Q100 70 128 76 Q138 80 132 88 Q100 96 70 108Z" fill="var(--tongue)"/>`+arrow(150,90,178,78),
+    tip:     lips(56,36)+upperTeeth(48)+lowerTeeth(100)+`<path d="M64 106 Q100 66 136 106Z" fill="var(--tongue)"/>`+arrow(150,62,124,64),
+    relaxed: lips(52,24)+upperTeeth(58)+lowerTeeth(90)+`<ellipse cx="100" cy="92" rx="28" ry="7" fill="var(--tongue)"/>`,
+  };
+  return `<svg viewBox="0 0 200 160" role="img" aria-label="Mouth diagram">${defs}${parts[kind]||parts.relaxed}</svg>`;
+}
+
+/* ---------- Progress ---------- */
+function renderProgress(){
+  const L = L1_ERROR_MAP[state.l1], P = prog();
+  const sounds = Object.keys(L.subs);
+  const mastered = sounds.filter(s => (P.best[s]||0) >= 85).length;
+  $('#progLede').textContent = `Based on what ${L.label} speakers usually find hardest. A sound counts as mastered once you score 85 or more.`;
+  $('#stats').innerHTML = `
+    <div class="stat"><b>${mastered}/${sounds.length}</b><span>sounds mastered</span></div>
+    <div class="stat"><b>${P.history.length}</b><span>attempts</span></div>
+    <div class="stat"><b>${P.history.length?Math.round(P.history.reduce((a,h)=>a+h.score,0)/P.history.length):'–'}</b><span>average score</span></div>`;
+  $('#mastery').innerHTML = sounds.map(s => {
+    const b = P.best[s]||0;
+    return `<div class="mrow"><span class="ipa">${s}</span>
+      <div><div class="lbl">${SOUNDS[s].name} <span class="note" style="margin:0">— often said as /${L.subs[s].join('/, /')}/</span></div>
+      <div class="meter"><i style="width:${b}%;${b>=85?'background:var(--ok)':''}"></i></div></div>
+      <strong>${b||'–'}</strong></div>`;
+  }).join('');
+  $('#history').innerHTML = P.history.length
+    ? P.history.slice(0,10).map(h=>`<li><span>${esc(h.ex)}</span><strong>${h.score}</strong></li>`).join('')
+    : `<li class="empty">No attempts yet. Head to Practice and record your first word.</li>`;
+}
+
+/* ---------- Boot ---------- */
+renderLangs(); drawIdle();
+show(state.l1 ? 'practice' : 'onboard');
+</script>
+</body>
+</html>

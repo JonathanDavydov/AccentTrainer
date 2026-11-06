@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AccentTrainer Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4F9; --surface:#FFFFFF; --ink:#17204A; --ink-soft:#56608A; --line:#C9D0E3; --lane:#E7EBF4;
+  --cobalt:#2F4BE0; --cobalt-ink:#FFFFFF; --mark:#FFD34D;
+  --real:#1F8F5F; --real-bg:#DDF3E8; --sim:#B07800; --sim-bg:#FCEFC9; --todo:#7A83A8; --todo-bg:#ECEEF5;
+  --display:"Bricolage Grotesque", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#10142B; --surface:#1A2042; --ink:#E8EBF7; --ink-soft:#A3AACB; --line:#3A4377; --lane:#151A36;
+    --cobalt:#8A9BFF; --cobalt-ink:#0D1130; --mark:#E8B923;
+    --real:#5ED19B; --real-bg:#163A2C; --sim:#F0C04A; --sim-bg:#3D3112; --todo:#9AA2C8; --todo-bg:#252B52;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#10142B; --surface:#1A2042; --ink:#E8EBF7; --ink-soft:#A3AACB; --line:#3A4377; --lane:#151A36;
+  --cobalt:#8A9BFF; --cobalt-ink:#0D1130; --mark:#E8B923;
+  --real:#5ED19B; --real-bg:#163A2C; --sim:#F0C04A; --sim-bg:#3D3112; --todo:#9AA2C8; --todo-bg:#252B52;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 48px}
+h1{font:800 clamp(28px,4vw,40px)/1.1 var(--display);letter-spacing:-.02em;margin:0}
+.lede{color:var(--ink-soft);max-width:66ch;margin:10px 0 18px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.btn{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 14px;font-weight:700;font-size:15px}
+.btn.primary{background:var(--cobalt);border-color:var(--cobalt);color:var(--cobalt-ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto;font-size:14px;color:var(--ink-soft)}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:8px;overflow-x:auto}
+.chart svg{display:block;width:100%;min-width:700px;height:auto}
+
+/* svg */
+.lane-bg{fill:var(--lane)}
+.lane-title{font:700 15px var(--display);fill:var(--ink-soft)}
+.node{cursor:pointer}
+.node rect,.node polygon{fill:var(--surface);stroke:var(--line);stroke-width:1.5;transition:stroke .15s, opacity .15s}
+.node.data rect{fill:var(--paper)}
+.node .t{font:700 14.5px var(--body);fill:var(--ink)}
+.node .s{font:12.5px var(--body);fill:var(--ink-soft)}
+.node:hover rect,.node:hover polygon{stroke:var(--cobalt)}
+.node:focus{outline:none}
+.node:focus-visible rect,.node:focus-visible polygon{stroke:var(--cobalt);stroke-width:3}
+.node.sel rect,.node.sel polygon{stroke:var(--cobalt)!important;stroke-width:3;stroke-dasharray:none!important}
+.node.sel .t{fill:var(--cobalt)}
+.edge{fill:none;stroke:var(--line);stroke-width:2;transition:stroke .15s, opacity .15s}
+.edge.data{stroke-dasharray:6 5}
+.edge.hot{stroke:var(--cobalt);stroke-width:2.6}
+.elabel{font:700 12px var(--body);fill:var(--ink-soft)}
+.elabel-bg{fill:var(--surface)}
+svg.focusing .node:not(.sel):not(.near){opacity:.38}
+svg.focusing .edge:not(.hot){opacity:.25}
+.status-real{fill:var(--real)} .status-sim{fill:var(--sim)} .status-todo{fill:var(--todo)}
+svg.by-status .node.real rect,svg.by-status .node.real polygon{fill:var(--real-bg);stroke:var(--real)}
+svg.by-status .node.sim rect,svg.by-status .node.sim polygon{fill:var(--sim-bg);stroke:var(--sim)}
+svg.by-status .node.todo rect,svg.by-status .node.todo polygon{fill:var(--todo-bg);stroke:var(--todo);stroke-dasharray:5 4}
+
+/* panel */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;position:sticky;top:16px}
+.panel h2{font:800 24px/1.15 var(--display);letter-spacing:-.015em;margin:0 0 10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chip{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--paper);color:var(--ink-soft)}
+.chip.real{background:var(--real-bg);color:var(--real)}
+.chip.sim{background:var(--sim-bg);color:var(--sim)}
+.chip.todo{background:var(--todo-bg);color:var(--todo)}
+.panel h3{font:700 15px var(--body);margin:16px 0 6px}
+.panel p{margin:0}
+.panel ul{margin:0;padding-left:18px}
+.panel li{margin:3px 0}
+.io{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:15px}
+.io b{color:var(--ink-soft);font-weight:700}
+.proto{border-left:4px solid var(--mark);padding:2px 0 2px 12px;font-size:15px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.links button{font-size:14px}
+.panel a{color:var(--cobalt);font-weight:700}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--ink-soft)}
+.stepper .btn{padding:5px 12px;white-space:nowrap}
+.stepper #next{margin-left:auto}
+.counts{display:grid;gap:8px;margin-top:14px}
+.counts div{display:flex;align-items:center;gap:8px}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr}
+  .panel{position:static}
+  .legend{margin-left:0}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>How AccentTrainer works</h1>
+  <p class="lede">Follow one practice attempt from the learner's tap on the mic to the tip that comes back. Click any box to see what it does and what it takes to build.</p>
+
+  <div class="toolbar">
+    <button class="btn primary" id="tour">Walk through the flow</button>
+    <button class="btn" id="statusToggle" aria-pressed="false">Color by build status</button>
+    <div class="legend" id="legend" hidden>
+      <span><i class="dot status-real" style="background:var(--real)"></i>Built in prototype</span>
+      <span><i class="dot" style="background:var(--sim)"></i>Faked in prototype</span>
+      <span><i class="dot" style="background:var(--todo)"></i>Not built yet</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="chart"><svg id="flow" viewBox="0 0 830 1260" role="group" aria-label="AccentTrainer flowchart"></svg></div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+</div>
+
+<script>
+const STATUS = {
+  real:{label:'Built in prototype', cls:'real'},
+  sim:{label:'Faked in prototype', cls:'sim'},
+  todo:{label:'Not built yet', cls:'todo'},
+};
+const LANES = [
+  {id:'device', title:"On the learner's device", x:8, w:256, cx:145},
+  {id:'server', title:'On the server (AI)', x:290, w:240, cx:410},
+  {id:'data', title:'Stored data', x:570, w:252, cx:696},
+];
+const BP = 'BLUEPRINT.md';
+
+// Each step: where it sits, what it does, what's needed to build it, and how far the prototype gets.
+const NODES = [
+  {id:'open', lane:'device', y:90, t:'Open the app', s:'Web or mobile', status:'real',
+    what:'The learner opens AccentTrainer. If they have used it before, their language and progress load straight away.',
+    needs:['A web app (static hosting is enough to start) or a mobile app shell','Accounts and sign-in, once progress needs to sync across devices','HTTPS, because browsers only allow the microphone on secure pages'],
+    io:['Nothing','Learner profile, or the language picker for first-timers'],
+    proto:'Opens instantly; remembers the chosen language in the browser.', bp:'#1-product'},
+  {id:'lang', lane:'device', y:180, t:'Choose native language', s:'Sets the L1', status:'real',
+    what:'The learner picks their first language. This decides which English sounds the app focuses on, because each language swaps different sounds.',
+    needs:['List of supported languages','The L1 error map (which sounds each language tends to swap)','Somewhere to save the choice (learner profile)'],
+    io:['Learner tap','L1 code, e.g. "ru", saved to the profile'],
+    proto:'7 languages: Russian, Arabic, Vietnamese, Spanish, Mandarin, Japanese, Hindi.', bp:'#3-the-l1-error-map'},
+  {id:'pick', lane:'device', y:270, t:'Pick next exercise', s:'Curriculum engine', status:'sim',
+    what:'Chooses the word or sentence to practise next: the weakest sound that is due for review, moving from single words to sentences.',
+    needs:['Exercise bank with each item\'s phonemes','Mastery data per sound (best score, due date)','Spaced-repetition rules for what comes next'],
+    io:['L1, mastery records, exercise bank','One target word or sentence'],
+    proto:'Shows every exercise for the chosen language in a list; no adaptive ordering yet.', bp:'#6-adaptive-curriculum'},
+  {id:'hear', lane:'device', y:360, t:'Hear the native model', s:'Text-to-speech', status:'real',
+    what:'Plays how a native speaker says the target, so the learner has something to copy.',
+    needs:['Text-to-speech, or recordings from native speakers','Audio caching (CDN) so it plays instantly and cheaply'],
+    io:['Target text','Audio of the correct pronunciation'],
+    proto:'Uses the browser\'s built-in voice (speechSynthesis).', bp:'#7-non-functional'},
+  {id:'record', lane:'device', y:450, t:'Record the attempt', s:'Microphone', status:'real',
+    what:'The learner taps the mic and says the word. A live waveform shows they are being heard; recording stops on a second tap or after a few seconds.',
+    needs:['Microphone permission','MediaRecorder for capture, Web Audio for the waveform','Convert to 16 kHz mono before upload','Auto-stop when the learner goes quiet'],
+    io:['Learner\'s voice','Audio clip + target text + L1 + attempt number'],
+    proto:'Real recording, waveform and playback. The audio is not sent anywhere yet.', bp:'#2-architecture'},
+  {id:'api', lane:'server', y:450, t:'Receive the audio', s:'POST /analyze', status:'todo',
+    what:'The server accepts the recording and the target, and runs the analysis steps below. The whole trip should take under 1.5 seconds.',
+    needs:['API server with an /analyze endpoint','File upload handling (webm/opus or wav)','Sign-in checks and rate limiting','GPU hosting for the speech models'],
+    io:['Audio + target + L1','Score, per-sound results and a tip (sent back to the device)'],
+    proto:'Not built. The prototype fakes the result in the browser.', bp:'#5-api-contract'},
+  {id:'vad', lane:'server', y:530, t:'Trim silence', s:'Voice activity detection', status:'todo',
+    what:'Cuts silence from the start and end, and checks the clip is loud and long enough to judge.',
+    needs:['A voice activity detector (e.g. Silero VAD or WebRTC VAD)','Volume normalising','A clear message back when the clip is too quiet or too short'],
+    io:['Raw audio','Clean speech-only audio'],
+    proto:'Not built.', bp:'#2-architecture'},
+  {id:'recog', lane:'server', y:610, t:'Recognize sounds', s:'Phoneme model', status:'sim',
+    what:'Listens for individual sounds (phonemes), not whole words. A normal speech-to-text model would autocorrect "zis" into "this" and hide the mistake.',
+    needs:['A phoneme recognition model, e.g. wav2vec2 / XLS-R trained with CTC','Fine-tuning on accented English (L2-ARCTIC, speechocean762)','GPU inference, about 300 ms per clip'],
+    io:['Clean audio','Likelihood of every phoneme, frame by frame'],
+    proto:'Faked: the result follows the "Demo result" setting. Browser speech recognition is an optional rough stand-in.', bp:'#2-architecture'},
+  {id:'align', lane:'server', y:690, t:'Line up with target', s:'Forced alignment', status:'todo',
+    what:'Matches the audio against the sounds the word should contain, so each expected sound gets its own slice of time.',
+    needs:['Forced aligner (CTC segmentation or Montreal Forced Aligner)','The target\'s phonemes from the pronunciation dictionary'],
+    io:['Phoneme likelihoods + expected phonemes','Start and end time for each expected sound'],
+    proto:'Not built.', bp:'#2-architecture'},
+  {id:'score', lane:'server', y:770, t:'Score each sound', s:'Goodness of Pronunciation', status:'sim',
+    what:'Rates every sound from 0 to 100 by comparing how likely the expected sound was against the strongest competitor in its time slice.',
+    needs:['GOP scoring on top of the alignment','Thresholds: 80+ correct, 55 to 79 close, under 55 wrong','When the model is unsure, say "close" rather than "wrong" so learners aren\'t falsely failed'],
+    io:['Aligned sounds','Score and status per sound, plus the sound it most resembled'],
+    proto:'Faked scores; the colored sound tiles in the mockup show what this output looks like.', bp:'#2-architecture'},
+  {id:'decision', lane:'server', y:860, t:'All sounds OK?', s:'', shape:'diamond', status:'sim',
+    what:'If every target sound scored 80 or more, the attempt passes. Otherwise the app works out what went wrong.',
+    needs:['A pass rule (every target sound ≥ 80)','Different rules later for sentences, where one slip shouldn\'t fail the whole thing'],
+    io:['Per-sound scores','Pass → celebrate, Fail → find the mistake'],
+    proto:'Faked via the "Demo result" setting.', bp:'#2-architecture'},
+  {id:'celebrate', lane:'device', y:860, t:'Celebrate, move on', s:'Success screen', status:'real',
+    what:'Tells the learner they nailed it (and how many tries it took), then offers the next exercise.',
+    needs:['Success message and next-exercise button','A nudge toward harder material, like the same sound in a sentence'],
+    io:['Pass result','Back to picking the next exercise'],
+    proto:'"That\'s it." screen with a Next exercise button.', bp:'#1-product'},
+  {id:'l1match', lane:'server', y:950, t:'Match L1 mistakes', s:'Substitution detector', status:'sim',
+    what:'For each low-scoring sound, checks what it turned into and whether that swap is typical for the learner\'s language, e.g. Russian /ð/ → /z/ or Arabic /p/ → /b/.',
+    needs:['The L1 error map','Lookup of (language, target sound, sound heard)','A generic tip when the swap isn\'t in the map, and logging so the map can grow'],
+    io:['Low-scoring sounds + what they sounded like','"In this, /ð/ became /z/ (known Russian pattern)"'],
+    proto:'Uses the real error map, but the "sound heard" is picked from the map rather than measured.', bp:'#3-the-l1-error-map'},
+  {id:'tip', lane:'server', y:1030, t:'Write the tip', s:'Claude', status:'sim',
+    what:'Turns the structured result into 2 or 3 friendly sentences focused on one sound, using only tips from the tip library so nothing is made up.',
+    needs:['Claude API access','A system prompt that limits the coach to the tip library and to one sound','Only the text result is sent, never the audio','A fixed template as a fallback if the API is slow'],
+    io:['Mistake + L1 + attempt history + tip library','Headline, tip, contrast line, practice pairs'],
+    proto:'Faked: fixed tips are filled into a template, no AI call.', bp:'#5-api-contract'},
+  {id:'feedback', lane:'device', y:1030, t:'Show feedback', s:'Score, tip, mouth diagram', status:'real',
+    what:'Shows the score, "We heard: zis", which sound went wrong, why it happens for their language, the tip, and a mouth diagram.',
+    needs:['Feedback screen with colored sound tiles','Mouth diagrams for each sound','"Hear what you said" playback to compare'],
+    io:['Analysis result from the server','What the learner sees and hears'],
+    proto:'Fully designed and working, driven by the faked result.', bp:'#1-product'},
+  {id:'drill', lane:'device', y:1120, t:'Drill pairs, try again', s:'Minimal pairs', status:'real',
+    what:'The learner taps word pairs like zis / this or bizza / pizza to hear the difference, then records again.',
+    needs:['Minimal pairs for each sound','Text-to-speech for each word in the pair'],
+    io:['The sound they missed','Another recording attempt'],
+    proto:'Tappable pairs with audio; "Try again" goes back to the mic.', bp:'#3-the-l1-error-map'},
+  {id:'progress', lane:'device', y:1210, t:'Progress dashboard', s:'Mastery per sound', status:'real',
+    what:'Shows which trouble sounds are mastered, the average score and recent attempts.',
+    needs:['Mastery and attempt history from the database','A rule for "mastered" (3 attempts of 85+ on different days)'],
+    io:['Attempts and mastery records','Charts and history list'],
+    proto:'Working, using data saved in the browser.', bp:'#6-adaptive-curriculum'},
+
+  {id:'profile', lane:'data', y:180, t:'Learner profile', s:'L1, level, audio consent', status:'sim', data:true,
+    what:'Who the learner is: their first language, level and whether they agree to have their audio kept.',
+    needs:['User table in Postgres','Privacy controls: export and delete (GDPR)'],
+    io:['Choices from onboarding','Settings used by every other step'],
+    proto:'Saved in the browser only.', bp:'#4-data-model'},
+  {id:'bank', lane:'data', y:270, t:'Exercise bank', s:'Words and sentences', status:'sim', data:true,
+    what:'All practice items, each with its phonemes, difficulty and the sounds it trains.',
+    needs:['About 150 words and 30 sentences for the MVP','Phonemes for each item from the pronunciation dictionary','Tags linking items to trouble sounds'],
+    io:['Content written by the team','Exercises for the curriculum engine'],
+    proto:'16 hand-written exercises.', bp:'#4-data-model'},
+  {id:'dict', lane:'data', y:690, t:'Pronunciation dictionary', s:'CMUdict + G2P', status:'sim', data:true,
+    what:'Tells the system which sounds a word should contain, e.g. this = /ð ɪ s/.',
+    needs:['CMUdict for common words','A grapheme-to-phoneme model for words not in the dictionary','Precompute and store phonemes for every exercise'],
+    io:['Target text','Expected phoneme sequence'],
+    proto:'Phonemes typed in by hand for each word.', bp:'#2-architecture'},
+  {id:'db', lane:'data', y:770, t:'Attempts & mastery', s:'Postgres + audio storage', status:'sim', data:true,
+    what:'Saves every attempt with its per-sound scores and updates how well each sound is mastered. Audio is kept only with consent.',
+    needs:['Postgres tables: attempts, phoneme scores, sound mastery','Object storage for opt-in audio','Spaced-repetition fields (ease, due date, best score)'],
+    io:['Scores from each attempt','Mastery for the curriculum engine and the dashboard'],
+    proto:'Stored in the browser (localStorage).', bp:'#4-data-model'},
+  {id:'errmap', lane:'data', y:950, t:'L1 error map + tips', s:'The coaching knowledge', status:'real', data:true,
+    what:'For each language, the sound swaps its speakers usually make, plus a tip, a contrast line, a mouth diagram and practice pairs for each sound.',
+    needs:['Research from contrastive phonology (which languages swap which sounds)','Tips written and checked by a pronunciation teacher','Real attempt data to find swaps nobody predicted'],
+    io:['Research and logged attempts','Known swaps and tips for the detector and Claude'],
+    proto:'Built as data in the prototype: 7 languages, 9 trouble sounds.', bp:'#3-the-l1-error-map'},
+];
+
+// from, to, optional label, data=true for stored-data links; path drawn explicitly so edges don't cross boxes
+const EDGES = [
+  ['open','lang','M145 116 V154'],
+  ['lang','pick','M145 206 V244'],
+  ['pick','hear','M145 296 V334'],
+  ['hear','record','M145 386 V424'],
+  ['record','api','M245 450 H310','upload'],
+  ['api','vad','M410 476 V504'],
+  ['vad','recog','M410 556 V584'],
+  ['recog','align','M410 636 V664'],
+  ['align','score','M410 716 V744'],
+  ['score','decision','M410 796 V820'],
+  ['decision','celebrate','M332 860 H245','yes'],
+  ['decision','l1match','M410 900 V924','no'],
+  ['l1match','tip','M410 976 V1004'],
+  ['tip','feedback','M310 1030 H245','result'],
+  ['feedback','drill','M145 1056 V1094'],
+  ['drill','record','M45 1120 H18 V450 H45','try again',false,{x:18,y:990,rot:-90}],
+  ['celebrate','pick','M45 860 H32 V270 H45','next',false,{x:32,y:640,rot:-90}],
+  ['lang','profile','M245 180 H596','saves',true],
+  ['bank','pick','M596 262 H245','',true],
+  ['dict','align','M596 690 H510','',true],
+  ['score','db','M510 770 H596','saves',true],
+  ['errmap','l1match','M596 950 H510','',true],
+  ['db','pick','M596 784 H550 V284 H245','mastery',true],
+  ['db','progress','M796 770 H810 V1210 H245','',true],
+];
+const TOUR = ['open','lang','pick','hear','record','api','vad','recog','align','score','decision','l1match','tip','feedback','drill','celebrate','db','progress'];
+
+/* ---------- Draw ---------- */
+const svg = document.getElementById('flow'), NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs={}, parent=svg) => { const e = document.createElementNS(NS, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+const byId = Object.fromEntries(NODES.map(n => [n.id, n]));
+const laneOf = id => LANES.find(l => l.id === id);
+
+const defs = el('defs');
+for(const [id, color] of [['arrow','var(--line)'],['arrowHot','var(--cobalt)']]){
+  const m = el('marker',{id, viewBox:'0 0 10 10', refX:'9', refY:'5', markerWidth:'7', markerHeight:'7', orient:'auto-start-reverse'}, defs);
+  el('path',{d:'M0 0 L10 5 L0 10 z', fill:color}, m);
+}
+LANES.forEach(l => {
+  el('rect',{class:'lane-bg', x:l.x, y:10, width:l.w, height:1240, rx:14});
+  el('text',{class:'lane-title', x:l.cx, y:42, 'text-anchor':'middle'}).textContent = l.title;
+});
+
+const edgeEls = EDGES.map(([from,to,d,label,data,at]) => {
+  const p = el('path',{class:'edge'+(data?' data':''), d, 'marker-end':'url(#arrow)'});
+  let lab = null;
+  if(label){
+    // label sits at the middle of the path unless placed explicitly (rotated along the side loops)
+    const pt = at || p.getPointAtLength(p.getTotalLength()/2), w = label.length*6.6+10;
+    lab = el('g', at && at.rot ? {transform:`rotate(${at.rot} ${pt.x} ${pt.y})`} : {});
+    el('rect',{class:'elabel-bg', x:pt.x-w/2, y:pt.y-9, width:w, height:18, rx:4}, lab);
+    el('text',{class:'elabel', x:pt.x, y:pt.y+4, 'text-anchor':'middle'}, lab).textContent = label;
+  }
+  return {from, to, p};
+});
+
+const nodeEls = {};
+NODES.forEach(n => {
+  const cx = laneOf(n.lane).cx, g = el('g',{class:`node ${n.status}${n.data?' data':''}`, tabindex:0, role:'button', 'aria-label':`${n.t}. ${STATUS[n.status].label}`});
+  if(n.shape === 'diamond'){
+    el('polygon',{points:`${cx},${n.y-40} ${cx+78},${n.y} ${cx},${n.y+40} ${cx-78},${n.y}`}, g);
+    el('text',{class:'t', x:cx, y:n.y+5, 'text-anchor':'middle'}, g).textContent = n.t;
+  } else {
+    el('rect',{x:cx-100, y:n.y-26, width:200, height:52, rx:n.data?4:12}, g);
+    if(n.data) el('rect',{x:cx-100, y:n.y-26, width:6, height:52, rx:2, style:'fill:var(--line);stroke:none'}, g);
+    el('text',{class:'t', x:cx, y:n.y-3, 'text-anchor':'middle'}, g).textContent = n.t;
+    el('text',{class:'s', x:cx, y:n.y+15, 'text-anchor':'middle'}, g).textContent = n.s;
+  }
+  el('circle',{class:'status-'+n.status, cx:n.shape==='diamond'?cx+30:cx+88, cy:n.shape==='diamond'?n.y-28:n.y-14, r:4.5}, g);
+  g.addEventListener('click', () => select(n.id));
+  g.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); select(n.id); } });
+  nodeEls[n.id] = g;
+});
+
+/* ---------- Interaction ---------- */
+const panel = document.getElementById('panel');
+let current = null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function select(id){
+  current = id;
+  const n = byId[id];
+  svg.classList.add('focusing');
+  Object.entries(nodeEls).forEach(([k,g]) => g.classList.remove('sel','near'));
+  nodeEls[id].classList.add('sel');
+  const ins = [], outs = [];
+  edgeEls.forEach(e => {
+    const hot = e.from===id || e.to===id;
+    e.p.classList.toggle('hot', hot);
+    e.p.setAttribute('marker-end', hot ? 'url(#arrowHot)' : 'url(#arrow)');
+    if(e.to===id){ ins.push(e.from); nodeEls[e.from].classList.add('near'); }
+    if(e.from===id){ outs.push(e.to); nodeEls[e.to].classList.add('near'); }
+  });
+  const st = STATUS[n.status], lane = laneOf(n.lane).title;
+  const ti = TOUR.indexOf(id);
+  const jump = ids => ids.map(k => `<button class="btn" data-go="${k}">${esc(byId[k].t)}</button>`).join('');
+  panel.innerHTML = `
+    <h2>${esc(n.t)}</h2>
+    <div class="chips"><span class="chip">${esc(lane)}</span><span class="chip ${st.cls}">${st.label}</span><button class="btn" id="clear" style="margin-left:auto;padding:2px 10px;font-size:13px">Show all</button></div>
+    <p>${esc(n.what)}</p>
+    <h3>What's needed</h3>
+    <ul>${n.needs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <h3>In and out</h3>
+    <div class="io"><b>Takes</b><span>${esc(n.io[0])}</span><b>Gives</b><span>${esc(n.io[1])}</span></div>
+    <h3>In the prototype</h3>
+    <p class="proto">${esc(n.proto)}</p>
+    ${ins.length?`<h3>Comes from</h3><div class="links">${jump(ins)}</div>`:''}
+    ${outs.length?`<h3>Leads to</h3><div class="links">${jump(outs)}</div>`:''}
+    <p style="margin-top:16px;font-size:14px"><a href="${BP}${n.bp}">Read more in the blueprint</a></p>
+    <div class="stepper">
+      ${ti>=0 ? `<button class="btn" id="prev" ${ti===0?'disabled':''}>Back</button><span>Step ${ti+1} of ${TOUR.length}</span><button class="btn" id="next" ${ti===TOUR.length-1?'disabled':''}>Next step</button>`
+              : `<span>Stored data, used by several steps.</span>`}
+    </div>`;
+  panel.querySelectorAll('[data-go]').forEach(b => b.onclick = () => select(b.dataset.go));
+  const prev = document.getElementById('prev'), next = document.getElementById('next');
+  if(prev) prev.onclick = () => select(TOUR[ti-1]);
+  if(next) next.onclick = () => select(TOUR[ti+1]);
+  document.getElementById('clear').onclick = overview;
+  if(matchMedia('(max-width:960px)').matches) panel.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function overview(){
+  current = null;
+  svg.classList.remove('focusing');
+  Object.values(nodeEls).forEach(g => g.classList.remove('sel','near'));
+  edgeEls.forEach(e => { e.p.classList.remove('hot'); e.p.setAttribute('marker-end','url(#arrow)'); });
+  const count = s => NODES.filter(n => n.status===s).length;
+  panel.innerHTML = `
+    <h2>One attempt, start to finish</h2>
+    <p>The learner records a word on their device. The server finds which sound went wrong and what it turned into, checks that against common mistakes for their first language, and Claude writes a short tip. The learner drills and tries again until it lands.</p>
+    <h3>How much exists today</h3>
+    <div class="counts">
+      <div><i class="dot" style="background:var(--real)"></i><b>${count('real')}</b> steps built in the prototype</div>
+      <div><i class="dot" style="background:var(--sim)"></i><b>${count('sim')}</b> faked so the flow can be demoed</div>
+      <div><i class="dot" style="background:var(--todo)"></i><b>${count('todo')}</b> not built yet</div>
+    </div>
+    <h3>Biggest pieces to build</h3>
+    <ul>
+      <li>The /analyze server with a phoneme model on a GPU</li>
+      <li>Forced alignment and per-sound scoring</li>
+      <li>Claude integration for the tips</li>
+      <li>A real database for progress</li>
+    </ul>
+    <div class="links" style="margin-top:18px"><button class="btn primary" data-go="open">Start the walkthrough</button></div>`;
+  panel.querySelectorAll('[data-go]').forEach(b => b.onclick = () => select(b.dataset.go));
+}
+
+document.getElementById('tour').onclick = () => select(TOUR[0]);
+const toggle = document.getElementById('statusToggle');
+toggle.onclick = () => {
+  const on = svg.classList.toggle('by-status');
+  toggle.setAttribute('aria-pressed', on);
+  toggle.textContent = on ? 'Hide build status' : 'Color by build status';
+  document.getElementById('legend').hidden = !on;
+};
+document.addEventListener('keydown', e => {
+  if(!current || e.target.closest('input,select,textarea')) return;
+  const i = TOUR.indexOf(current);
+  if(e.key==='ArrowRight' && i>=0 && i<TOUR.length-1) select(TOUR[i+1]);
+  if(e.key==='ArrowLeft' && i>0) select(TOUR[i-1]);
+  if(e.key==='Escape') overview();
+});
+overview();
+</script>
+</body>
+</html>
