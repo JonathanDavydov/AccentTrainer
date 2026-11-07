@@ -1,0 +1,38 @@
+# Personal files
+docs/notes.txt
+docs/flowchart.html
+
+# Datasets and audio (too large for Git)
+data/
+datasets/
+*.wav
+*.flac
+*.mp3
+*.webm
+*.TextGrid
+
+# Trained models and checkpoints
+models/
+checkpoints/
+*.pt
+*.ckpt
+*.safetensors
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Secrets
+.env
+.env.*
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
