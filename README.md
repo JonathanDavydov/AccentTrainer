@@ -1,21 +1,53 @@
 # AccentTrainer
 
-An AI pronunciation coach for non-native English speakers. Say a word or sentence into the mic; AccentTrainer finds the sound that went wrong, tells you what it turned into, and nudges you toward the right one, tuned to your first language.
+An AI pronunciation coach for non-native English speakers, built like Duolingo for your accent. Say a word or sentence into the mic. AccentTrainer finds the exact sound that went wrong, shows what it turned into, and gives a tip suited to your first language. We're starting with Spanish speakers.
 
-- A Russian speaker says **this** as "zis" → *"Put your tongue tip between your teeth and hum."*
-- An Arabic or Vietnamese speaker says **pizza** as "bizza" → *"Release /p/ with a puff of air — hold a sheet of paper in front of your mouth."*
+- **this** comes out as "dis" → *"Put your tongue tip between your teeth and let it buzz."*
+- **ship** comes out as "chip" → *"Don't stop the air. Keep it flowing like 'shhh' for a quiet room."*
+- **school** comes out as "eschool" → *"Start straight on the /s/, with no vowel before it."*
 
-## What's here
+CUNY Tech Prep data science project.
+
+## How it works
+
+1. The target sentence is converted to the phonemes we expect (IPA, e.g. "this" → `ð ɪ s`).
+2. A wav2vec2 speech model outputs the phonemes it actually heard. We start from [`facebook/wav2vec2-xlsr-53-espeak-cv-ft`](https://huggingface.co/facebook/wav2vec2-xlsr-53-espeak-cv-ft) and fine-tune it on [L2-ARCTIC](https://psi.engr.tamu.edu/l2-arctic-corpus/), which contains non-native English speech labeled at the phoneme level.
+3. The two sequences are aligned, so each sound is marked ok, close, wrong, missing or extra.
+4. Each error maps to a tip, a mouth diagram and minimal-pair drills.
+
+## Repo layout
 
 | Path | What it is |
 |---|---|
-| [`mockup/index.html`](mockup/index.html) | Clickable prototype. Pick a native language, record yourself, get per-sound feedback, mouth diagrams and minimal-pair drills. The AI step is simulated. |
-| [`docs/flowchart.html`](docs/flowchart.html) | Interactive flowchart of the whole program. Click any step to see what it does, what's needed to build it, and whether the prototype has it yet. |
-| [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md) | Technical blueprint: AI pipeline, L1 error map, architecture, data model, API, roadmap. |
+| [`frontend/`](frontend/) | Next.js website |
+| [`backend/`](backend/) | FastAPI server: `POST /analyze` (returns mock data for now) |
+| [`ml/`](ml/) | Model experiments, fine-tuning and evaluation |
+| [`contract/`](contract/) | Example API response shared by the frontend and backend |
+| [`mockup/`](mockup/) | Original clickable HTML prototype, kept as a design reference only |
+| [`CLAUDE.md`](CLAUDE.md) | Full project context: API contract, setup, conventions |
 
-## Try the prototype
+## Run it locally
 
-Open `mockup/index.html` in Chrome or Edge (double-click works). Allow microphone access when asked.
+**Backend (mock API)**
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000   # docs at http://localhost:8000/docs
+```
 
-- **Demo result** dropdown controls the simulated analysis: *Improves each try* (mistake → almost → correct), *Always the typical mistake*, *Always correct*, or *Use browser speech recognition* (rough, word-level only).
-- No mic? Use **Skip mic, simulate an attempt**.
+**Frontend**
+```bash
+cd frontend
+npm install
+npm run dev   # http://localhost:3000
+```
+
+**ML quickstart** (needs `brew install espeak-ng`)
+```bash
+cd ml
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+ffmpeg -f avfoundation -i ":0" -t 3 -ar 16000 -ac 1 this.wav   # record yourself saying "this"
+python quickstart.py this.wav "this"
+```

@@ -1,0 +1,119 @@
+# AccentTrainer — project context
+
+AccentTrainer is a Duolingo-style pronunciation coach for non-native English speakers. A user says a word or sentence into the mic. The app finds which **individual sounds (phonemes)** went wrong, shows what each one turned into, and gives a tip suited to the user's first language (L1). Example: a Spanish speaker says "this ship" as "dis chip". The app flags /ð/ → /d/ and /ʃ/ → /tʃ/, and gives a tip for each.
+
+**Focus: Spanish speakers first.** All lessons, tips, data analysis and evaluation target Spanish L1 speakers until that experience is solid. The other L1s in L2-ARCTIC (Arabic, Mandarin, Hindi, Korean, Vietnamese) may come later.
+
+It is a CUNY Tech Prep data science project built by two people. Both of them do ML work:
+
+| Area | Owner | Folder |
+|---|---|---|
+| Frontend website (Next.js) | Teammate | `frontend/` |
+| **ML: data & evaluation track** (L2-ARCTIC analysis, Spanish error map, score calibration) | Teammate | `ml/analysis/` |
+| **ML: modeling track** (run, fine-tune and export the speech model; alignment; scoring pipeline) | Juan | `ml/` (everything except `ml/analysis/`) |
+| Backend API | Juan | `backend/` |
+
+The frontend and the backend depend only on the **API contract** below. The frontend never needs to know how the model works.
+
+### ML: data & evaluation track (teammate)
+
+1. **L2-ARCTIC exploration (Spanish speakers).** L2-ARCTIC has 4 Spanish L1 speakers: ERMS, MBMPS, NJS and EBVS. Parse their annotation files (TextGrid). Each annotated phone is labeled `correct phone, perceived phone, error type`. Count errors per phoneme and per error type (substitution, deletion, insertion). Compare with the other L1s to show what is specific to Spanish.
+2. **Spanish error map.** Build a confusion matrix of expected vs. perceived phonemes. The most common errors become the app's `tip_id`s and decide lesson order. Output: `ml/analysis/error_map.json` (L1 → list of `{expected, heard, frequency, tip_id}`).
+3. **Score calibration.** Use speechocean762 (on Hugging Face), which has human pronunciation scores per phoneme. Choose the score thresholds that separate `ok` / `close` / `wrong` so our labels agree with human raters, and report the correlation.
+4. **Evaluation report.** Compare the base model to the fine-tuned one on Spanish speakers: phoneme error rate, plus precision, recall and F1 for detecting mispronunciations. Make charts for the final presentation.
+
+Notes: L2-ARCTIC labels use ARPAbet (`DH`, `IH`), while the model uses IPA (`ð`, `ɪ`). Share a single ARPAbet→IPA mapping in `ml/phonemes.py` (not created yet; whoever needs it first writes it). Use notebooks or scripts in `ml/analysis/`, and never commit the dataset itself (`data/` and `datasets/` are gitignored).
+
+## How the AI works (short version)
+
+1. The target text is converted to the phonemes we *expect* (espeak IPA, e.g. "this" → `ð ɪ s`).
+2. A speech model (`facebook/wav2vec2-xlsr-53-espeak-cv-ft`, later fine-tuned on L2-ARCTIC) outputs the phonemes it actually *heard*.
+3. The two sequences are aligned, so each expected sound is marked ok, close, wrong, missing or extra.
+4. Each error, together with the user's L1, maps to a `tip_id` that the frontend turns into a tip, a mouth diagram and minimal-pair drills.
+
+## Repo layout
+
+```
+frontend/  Next.js website (App Router, TypeScript, Tailwind). Typed API client: frontend/src/lib/api.ts.
+backend/   FastAPI server. POST /analyze. Currently returns mock data.
+ml/        Model experiments, training and evaluation (Python).
+contract/  analyze.example.json is an example API response for building the UI.
+mockup/    mockup/index.html is the original HTML prototype, a design reference only (not the product).
+```
+
+`docs/`, `data/`, `datasets/`, `models/` and audio files are gitignored and are not in the repo.
+
+## API contract
+
+```
+POST {API_URL}/analyze
+Content-Type: multipart/form-data
+  audio        file    the recording (whatever MediaRecorder produces, e.g. audio/webm, is fine)
+  target_text  string  the sentence the user was asked to say
+  l1           string  "spanish" for now (the backend also accepts arabic | mandarin | hindi | korean | vietnamese)
+```
+
+Response (see `contract/analyze.example.json` for a full example):
+
+```ts
+type PhonemeStatus = "ok" | "close" | "wrong" | "missing" | "extra";
+
+interface PhonemeResult {
+  expected: string | null;  // IPA symbol we wanted; null when status is "extra"
+  heard: string | null;     // IPA symbol we heard; null when status is "missing"
+  status: PhonemeStatus;
+  score: number | null;     // 0–1 confidence the sound was right
+  word_index: number;       // which word in target_text it belongs to
+  tip_id: string | null;    // key for tip text, diagram and drills; null when ok
+}
+
+interface AnalyzeResponse {
+  target_text: string;
+  l1: string;
+  words: { text: string; score: number }[];  // per-word score, 0–1
+  phonemes: PhonemeResult[];
+  overall: number;                            // 0–1
+}
+```
+
+Other endpoint: `GET /health` returns `{ "status": "ok", "mock": true|false }`.
+
+**Changing the contract:** both people must agree first. Then update this file, `contract/analyze.example.json`, `frontend/src/lib/api.ts` and `backend/main.py` in the same commit.
+
+## Running the backend locally
+
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+
+The API runs at `http://localhost:8000` (interactive docs at `/docs`). CORS already allows `http://localhost:3000`.
+
+## Frontend
+
+Stack: Next.js 16 (App Router) + React 19 + TypeScript + Tailwind 4. The app is created and the boilerplate removed. Run it with:
+
+```bash
+cd frontend && npm install && npm run dev   # http://localhost:3000
+```
+
+This Next.js version is newer than most training data. Read `frontend/AGENTS.md` and the docs in `frontend/node_modules/next/dist/docs/` before writing code.
+
+Guidelines:
+- Call the backend through `analyze()` in `frontend/src/lib/api.ts`, which already has the contract types. The base URL comes from `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
+- Until the backend is ready, either call the mock API or import `contract/analyze.example.json` directly.
+- Record audio with `navigator.mediaDevices.getUserMedia` + `MediaRecorder` and send the blob as-is. The backend handles format conversion.
+- Microphone access needs HTTPS or localhost.
+- Use `mockup/index.html` as the UI and flow reference: lesson → record → per-sound feedback → drills. L1 defaults to Spanish, so there's no picker for now.
+- Planned lessons for Spanish speakers, by sound: /ð/ and /θ/ ("this", "think"), /ɪ/ vs /iː/ ("ship"/"sheep"), /ʃ/ vs /tʃ/ ("share"/"chair"), /v/ vs /b/ ("vote"/"boat"), /z/ vs /s/ ("zoo"/"sue"), /dʒ/ vs /j/ ("jet"/"yet"), and the extra "e" before s-clusters ("school" → "eschool").
+- Planned features: minimal-pair drills, XP and streaks, a "your weakest sounds" practice mode, and reference audio (browser `speechSynthesis` for now).
+- Suggested result colors: ok = green, close = yellow, wrong / missing / extra = red. Show `heard` next to `expected` for errors (e.g. "/ð/ → /d/").
+- Store tip text, diagrams and drills on the frontend, keyed by `tip_id`. The backend only sends the id.
+- Do not modify `backend/` or the modeling code in `ml/` without checking with Juan.
+
+## Conventions
+
+- Branch off `main` and open PRs; don't push directly to `main`.
+- Never commit audio, datasets, model weights or `.env` files (already in `.gitignore`).
