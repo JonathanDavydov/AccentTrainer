@@ -1,0 +1,17 @@
+{
+  "target_text": "this ship",
+  "l1": "spanish",
+  "words": [
+    { "text": "this", "score": 0.55 },
+    { "text": "ship", "score": 0.6 }
+  ],
+  "phonemes": [
+    { "expected": "ð", "heard": "d", "status": "wrong", "score": 0.14, "word_index": 0, "tip_id": "th_voiced" },
+    { "expected": "ɪ", "heard": "i", "status": "close", "score": 0.58, "word_index": 0, "tip_id": "short_i" },
+    { "expected": "s", "heard": "s", "status": "ok", "score": 0.95, "word_index": 0, "tip_id": null },
+    { "expected": "ʃ", "heard": "tʃ", "status": "wrong", "score": 0.21, "word_index": 1, "tip_id": "sh_vs_ch" },
+    { "expected": "ɪ", "heard": "i", "status": "close", "score": 0.6, "word_index": 1, "tip_id": "short_i" },
+    { "expected": "p", "heard": "p", "status": "ok", "score": 0.9, "word_index": 1, "tip_id": null }
+  ],
+  "overall": 0.58
+}
