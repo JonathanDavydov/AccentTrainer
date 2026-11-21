@@ -37,7 +37,7 @@ export function Feedback({ result, passed }: Props) {
                 className="grid size-9 shrink-0 place-items-center rounded-lg border-[1.5px] border-line text-ink-soft group-open:border-brand group-open:text-brand hover:border-brand hover:text-brand"
                 aria-hidden="true"
               >
-                <LinesIcon />
+                <DoubleChevronIcon />
               </span>
             )}
             {tip && <span className="sr-only">Show how to fix it</span>}
@@ -67,11 +67,11 @@ export function Feedback({ result, passed }: Props) {
   );
 }
 
-/** Three lines, longest on top, shortest at the bottom. */
-function LinesIcon() {
+/** Two stacked down arrows (a double "v"). Flips to point up while the explanation is open. */
+function DoubleChevronIcon() {
   return (
-    <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-      <path d="M3 5h14M3 10h10M3 15h6" />
+    <svg viewBox="0 0 20 20" className="size-5 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 5l5 4 5-4M5 11l5 4 5-4" />
     </svg>
   );
 }
