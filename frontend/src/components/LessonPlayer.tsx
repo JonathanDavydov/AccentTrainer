@@ -100,7 +100,8 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
           Word {index + 1} of {lesson.items.length}
         </span>
       </div>
-      <section>
+      {/* Centred in the remaining screen height, nudged a little above the middle ("optical centre"). */}
+      <section className="flex min-h-[calc(100svh-16rem)] flex-col justify-center pb-[8svh]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-4">
