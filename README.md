@@ -20,7 +20,7 @@ CUNY Tech Prep data science project.
 | Path | What it is |
 |---|---|
 | [`frontend/`](frontend/) | Next.js website |
-| [`backend/`](backend/) | FastAPI server: `POST /analyze` (returns mock data for now) |
+| [`backend/`](backend/) | FastAPI server: `POST /analyze` runs the speech model and returns per-sound feedback |
 | [`ml/`](ml/) | Model experiments, fine-tuning and evaluation |
 | [`contract/`](contract/) | Example API response shared by the frontend and backend |
 | [`mockup/`](mockup/) | Original clickable HTML prototype, kept as a design reference only |
@@ -28,12 +28,13 @@ CUNY Tech Prep data science project.
 
 ## Run it locally
 
-**Backend (mock API)**
+**Backend** (needs `brew install ffmpeg espeak-ng`; first start downloads the ~1.2 GB model)
 ```bash
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn main:app --reload --port 8000   # docs at http://localhost:8000/docs
+python -m pytest tests                  # unit tests
 ```
 
 **Frontend**

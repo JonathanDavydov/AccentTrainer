@@ -1,17 +1,12 @@
-"""Day-one pronunciation check: expected phonemes vs. what the model heard.
-
-Usage:
-    python quickstart.py this.wav "this"
-
-Record a clip on macOS (3 seconds, 16 kHz mono):
-    ffmpeg -f avfoundation -i ":0" -t 3 -ar 16000 -ac 1 this.wav
-"""
+"""Usage: python quickstart.py me.wav "this ship" """
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
-# phonemizer can't always find Homebrew's espeak-ng on Apple Silicon.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
+
 _ESPEAK = "/opt/homebrew/lib/libespeak-ng.dylib"
 if Path(_ESPEAK).exists():
     os.environ.setdefault("PHONEMIZER_ESPEAK_LIBRARY", _ESPEAK)
@@ -32,11 +27,11 @@ def expected_phonemes(text: str) -> list[str]:
         text,
         language="en-us",
         backend="espeak",
-        separator=Separator(phone=" ", word=" ", syllable=""),
+        separator=Separator(phone=" ", word=" | ", syllable=""),
         strip=True,
         with_stress=False,
     )
-    return out.split()
+    return [p for p in out.split() if p != "|"]
 
 
 def heard_phonemes(path: str, processor, model) -> list[str]:
