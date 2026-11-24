@@ -35,7 +35,7 @@ Notes: L2-ARCTIC labels use ARPAbet (`DH`, `IH`), while the model uses IPA (`ð`
 
 ```
 frontend/  Next.js website (App Router, TypeScript, Tailwind). Typed API client: frontend/src/lib/api.ts.
-backend/   FastAPI server. POST /analyze. Currently returns mock data.
+backend/   FastAPI server. POST /analyze runs the real model pipeline.
 ml/        Model experiments, training and evaluation (Python).
 contract/  analyze.example.json is an example API response for building the UI.
 mockup/    mockup/index.html is the original HTML prototype, a design reference only (not the product).
@@ -80,16 +80,25 @@ Other endpoint: `GET /health` returns `{ "status": "ok", "mock": true|false }`.
 
 **Changing the contract:** both people must agree first. Then update this file, `contract/analyze.example.json`, `frontend/src/lib/api.ts` and `backend/main.py` in the same commit.
 
+**tip_ids** (part of the contract; the frontend keeps the text for each in `frontend/src/lib/tips.ts`): `th_voiced`, `th_voiceless`, `short_i`, `sh_vs_ch`, `v_vs_b`, `z_vs_s`, `j_vs_y`, `s_cluster_e`. The backend maps them in `backend/scoring.py`. A new tip_id needs both sides.
+
 ## Running the backend locally
+
+Needs ffmpeg and espeak-ng (`brew install ffmpeg espeak-ng`).
 
 ```bash
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn main:app --reload --port 8000
+python -m pytest tests            # unit tests (no model needed)
 ```
 
-The API runs at `http://localhost:8000` (interactive docs at `/docs`). CORS already allows `http://localhost:3000`.
+The API runs at `http://localhost:8000` (interactive docs at `/docs`). CORS already allows `http://localhost:3000`. The first start downloads the model (~1.2 GB) to `~/.cache/huggingface/`; after that it loads from disk.
+
+`/analyze` runs the real model by default. `ACCENT_MOCK=1 uvicorn main:app` skips loading the model and returns `contract/analyze.example.json` for every request.
+
+Backend files: `main.py` (API, validation), `analyzer.py` (ffmpeg → model → expected phonemes → align), `align.py` (weighted edit distance), `scoring.py` (statuses, close vs. wrong, scores, tip_ids; thresholds still to be calibrated).
 
 ## Frontend
 
