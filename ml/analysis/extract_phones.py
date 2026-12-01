@@ -153,8 +153,23 @@ def main():
                         })
 
                 heard, spans, probs = analyzer.heard_phonemes(load_audio(rec["audio"]))
-                for op in align([e["expected"] for e in expected], heard):
-                    if op["e_idx"] is None:  # extra sound: no human score to compare with
+                ops = align([e["expected"] for e in expected], heard)
+                for k, op in enumerate(ops):
+                    if op["e_idx"] is None:
+                        # Extra sound (e.g. the "e" in "eschool"). No teacher score, but the
+                        # understood check needs it. It belongs to the next expected word.
+                        nxt = next((o["e_idx"] for o in ops[k + 1:] if o["e_idx"] is not None), None)
+                        prv = next((o["e_idx"] for o in reversed(ops[:k]) if o["e_idx"] is not None), None)
+                        owner = expected[nxt if nxt is not None else prv]
+                        writer.writerow({
+                            "utt_id": utt_id, "speaker": rec["speaker"], "age": rec["age"],
+                            "text": rec["text"], "word_index": owner["word_index"], "word": owner["word"],
+                            "is_function_word": owner["is_function_word"],
+                            "n_phones_in_word": owner["n_phones_in_word"],
+                            "word_accuracy": owner["word_accuracy"], "heard": op["heard"],
+                            "status": "extra", "utt_accuracy": rec["accuracy"],
+                        })
+                        rows_written += 1
                         continue
                     e = expected[op["e_idx"]]
                     if op["h_idx"] is None:
