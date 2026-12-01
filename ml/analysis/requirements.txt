@@ -9,3 +9,4 @@ cmudict>=1.0
 scikit-learn>=1.5
 matplotlib>=3.8
 jupyterlab>=4
+wordfreq>=3.1
