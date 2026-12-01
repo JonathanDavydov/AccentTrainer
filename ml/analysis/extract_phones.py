@@ -51,8 +51,78 @@ FUNCTION_WORDS = {
 FIELDS = [
     "utt_id", "speaker", "age", "text", "word_index", "word", "is_function_word",
     "phone_index", "n_phones_in_word", "arpabet", "expected", "is_vowel", "stress",
-    "heard", "status", "confidence", "human_score", "word_accuracy", "utt_accuracy",
+    "heard", "status", "confidence", "fa_prob", "fa_gop", "fa_best_other",
+    "human_score", "word_accuracy", "utt_accuracy",
 ]
+
+
+def forced_align(log_probs: np.ndarray, tokens: list[int], blank: int) -> list[list[int]] | None:
+    """CTC Viterbi forced alignment: which audio frames belong to each expected sound.
+
+    Unlike the model's free guess (which can skip a sound entirely, e.g. the "w" in "we"),
+    this forces every expected sound into the timeline, so each one gets a probability.
+    Returns, per token, the list of frames assigned to it, or None if the audio is too short.
+    """
+    T, L = log_probs.shape[0], len(tokens)
+    if L == 0:
+        return []
+    ext = [blank]
+    for t in tokens:
+        ext += [t, blank]
+    S = len(ext)
+    ext = np.array(ext)
+    # A label may skip the blank before it unless it repeats the previous label.
+    can_skip = np.zeros(S, dtype=bool)
+    can_skip[2:] = (ext[2:] != blank) & (ext[2:] != ext[:-2])
+
+    NEG = -1e30
+    dp = np.full((T, S), NEG)
+    back = np.zeros((T, S), dtype=np.int8)  # 0 = stay, 1 = from s-1, 2 = from s-2
+    dp[0, 0] = log_probs[0, ext[0]]
+    if S > 1:
+        dp[0, 1] = log_probs[0, ext[1]]
+    for t in range(1, T):
+        prev = dp[t - 1]
+        stay = prev
+        step = np.concatenate(([NEG], prev[:-1]))
+        skip = np.where(can_skip, np.concatenate(([NEG, NEG], prev[:-2])), NEG)
+        choices = np.stack([stay, step, skip])
+        back[t] = choices.argmax(axis=0)
+        dp[t] = choices.max(axis=0) + log_probs[t, ext]
+    # End in the last label or the final blank.
+    end = S - 1 if S == 1 or dp[T - 1, S - 1] >= dp[T - 1, S - 2] else S - 2
+    if dp[T - 1, end] <= NEG / 2:
+        return None
+    frames: list[list[int]] = [[] for _ in range(L)]
+    s = end
+    for t in range(T - 1, -1, -1):
+        if s % 2 == 1:  # odd states are labels
+            frames[s // 2].append(t)
+        s -= int(back[t, s])
+        if s < 0:
+            return None
+    return [sorted(f) for f in frames]
+
+
+def goodness(log_probs: np.ndarray, frames: list[int], token: int, blank: int, id_to_token: dict):
+    """Goodness of Pronunciation for one expected sound over its forced-aligned frames.
+
+    fa_prob: average probability of the expected sound (0-1).
+    fa_gop: average of log p(expected) - log p(best sound), 0 = the expected sound was the top
+            choice, very negative = something else was clearly more likely.
+    fa_best_other: the most likely *other* sound in those frames.
+    """
+    if not frames:
+        return None, None, None
+    lp = log_probs[frames]
+    fa_prob = float(np.exp(lp[:, token]).mean())
+    others = lp.copy()
+    others[:, [token, blank]] = -np.inf
+    best_other = id_to_token[int(others.max(axis=0).argmax())]
+    no_blank = lp.copy()
+    no_blank[:, blank] = -np.inf
+    fa_gop = float((lp[:, token] - no_blank.max(axis=1)).mean())
+    return round(fa_prob, 4), round(fa_gop, 3), best_other
 
 
 def find_backend(arg: str | None) -> Path:
@@ -153,6 +223,22 @@ def main():
                         })
 
                 heard, spans, probs = analyzer.heard_phonemes(load_audio(rec["audio"]))
+
+                # Forced alignment: a probability for every expected sound, even dropped ones.
+                log_probs = np.log(probs + 1e-12)
+                tokens = [analyzer.vocab.get(e["expected"]) for e in expected]
+                fa_frames = None
+                if None not in tokens:
+                    fa_frames = forced_align(log_probs, tokens, analyzer.blank_id)
+                for i, e in enumerate(expected):
+                    if fa_frames is None:
+                        e["fa_prob"] = e["fa_gop"] = e["fa_best_other"] = ""
+                    else:
+                        p, g, b = goodness(log_probs, fa_frames[i], tokens[i], analyzer.blank_id,
+                                           analyzer.id_to_token)
+                        e["fa_prob"], e["fa_gop"], e["fa_best_other"] = (
+                            "" if p is None else p, "" if g is None else g, b or "")
+
                 ops = align([e["expected"] for e in expected], heard)
                 for k, op in enumerate(ops):
                     if op["e_idx"] is None:
