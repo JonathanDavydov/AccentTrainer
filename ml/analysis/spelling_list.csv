@@ -1,0 +1,123 @@
+should_be,model_heard,expected,heard,times_seen,teachers_said_correct,perfect_level,reason
+ee (see),short ee,iː,i,568,0.975,keep,"same sound, written differently by the model"
+soft uh (about),u (cup),ə,ʌ,376,0.968,keep,"same sound, written differently by the model"
+u (cup),a (Spanish a),ʌ,a,362,0.967,keep,"same sound, written differently by the model"
+soft uh (about),soft uh,ə,ɐ,298,0.98,keep,"same sound, written differently by the model"
+aw (saw),long pure o,ɔː,oː,266,0.974,keep,"same sound, written differently by the model"
+h (hat),rough h (Bach),h,x,222,0.977,keep,"same sound, written differently by the model"
+o (go),long pure o,oʊ,oː,214,0.972,keep,"same sound, written differently by the model"
+soft uh (about),er (butter),ə,ɚ,176,0.926,keep,"same sound, written differently by the model"
+er (her),er (butter),ɜː,ɚ,165,0.97,keep,"same sound, written differently by the model"
+aw (saw),short aw,ɔː,ɔ,129,0.93,keep,"same sound, written differently by the model"
+a (father),a (Spanish a),ɑː,a,100,0.98,keep,"same sound, written differently by the model"
+t (top),quick d (water),t,ɾ,77,0.974,keep,"same sound, written differently by the model"
+aw (saw),a (father),ɔː,ɑː,77,0.909,keep,"same sound, written differently by the model"
+oo (book),short oo,ʊ,u,68,1.0,keep,"same sound, written differently by the model"
+oo (food),short oo,uː,u,54,0.981,keep,"same sound, written differently by the model"
+o (go),pure o (Spanish o),oʊ,o,33,0.848,keep,"same sound, written differently by the model"
+ay (day),between e and ay,eɪ,e,28,0.857,keep,"same sound, written differently by the model"
+ay (day),long pure ay,eɪ,eː,21,0.857,keep,"same sound, written differently by the model"
+soft uh (about),r (red),ə,ɹ,18,1.0,keep,"same sound, written differently by the model"
+er (butter),r (red),ɚ,ɹ,17,0.824,keep,"same sound, written differently by the model"
+a (father),aː,ɑː,aː,12,0.917,keep,"same sound, written differently by the model"
+aw (saw),pure o (Spanish o),ɔː,o,12,0.833,keep,"same sound, written differently by the model"
+ee (see),i5,iː,i5,8,1.0,keep,"same sound, written differently by the model"
+d (dog),quick d (water),d,ɾ,8,1.0,keep,"same sound, written differently by the model"
+soft uh (about),short aw,ə,ɔ,242,0.93,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+n (no),ng (sing),n,ŋ,194,0.938,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+oo (book),oo (food),ʊ,uː,186,0.978,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+a (cat),e (bed),æ,ɛ,179,0.961,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+soft uh (about),a (father),ə,ɑː,163,0.926,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+soft uh (about),a (Spanish a),ə,a,162,0.815,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+u (cup),short aw,ʌ,ɔ,154,0.916,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+a (cat),a (Spanish a),æ,a,154,0.818,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+t (top),d (dog),t,d,153,0.85,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+d (dog),t (top),d,t,149,0.886,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+e (bed),a (cat),ɛ,æ,147,0.905,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+s (sun),z (zoo),s,z,141,0.887,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+i (sit),ay (day),ɪ,eɪ,140,0.921,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+u (cup),a (father),ʌ,ɑː,134,0.933,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+ee (see),i (sit),iː,ɪ,121,0.942,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+oo (food),oo (book),uː,ʊ,120,0.992,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+aw (saw),o (go),ɔː,oʊ,105,0.99,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+oo (food),soft uh (about),uː,ə,100,0.99,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+ee (see),ay (day),iː,eɪ,99,0.859,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+g (go),k (cat),ɡ,k,85,0.988,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+b (bat),p (pen),b,p,84,0.964,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+i (my),a (cat),aɪ,æ,84,0.94,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+ng (sing),n (no),ŋ,n,77,0.935,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+i (sit),between e and ay,ɪ,e,65,0.908,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+ow (now),a (father),aʊ,ɑː,60,0.95,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+w (we),v (van),w,v,50,0.98,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+i (sit),long pure ay,ɪ,eː,50,0.94,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+t (top),ch (chair),t,tʃ,49,0.857,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+v (van),f (fan),v,f,47,0.894,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+n (no),m (man),n,m,47,0.851,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+u (cup),a (cat),ʌ,æ,46,0.804,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+i (my),e (bed),aɪ,ɛ,46,0.826,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+ay (day),i (sit),eɪ,ɪ,45,0.8,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+ee (see),long pure ay,iː,eː,39,0.846,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+t (top),th (this),t,ð,35,0.886,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+f (fan),v (van),f,v,35,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+soft uh (about),ee (see),ə,iː,35,0.829,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+ee (see),between e and ay,iː,e,34,0.853,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+ow (now),short aw,aʊ,ɔ,33,0.818,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+soft uh (about),short a (father),ə,ɑ,33,0.939,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),short aw,l,ɔ,31,0.968,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+th (this),l (let),ð,l,30,0.867,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+a (father),a (cat),ɑː,æ,29,0.862,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+a (cat),i (my),æ,aɪ,27,0.852,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),long pure o,l,oː,26,0.885,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),d (dog),l,d,25,0.8,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+d (dog),th (this),d,ð,25,0.92,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+k (cat),g (go),k,ɡ,24,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+oo (book),long pure o,ʊ,oː,24,0.875,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+oo (food),pure o (Spanish o),uː,o,23,0.87,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+n (no),ɲ,n,ɲ,23,0.957,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+a (father),short aw,ɑː,ɔ,22,0.909,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),er (butter),l,ɚ,22,0.955,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),r (red),l,ɹ,22,0.818,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+e (bed),u (cup),ɛ,ʌ,21,0.81,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+a (father),u (cup),ɑː,ʌ,20,0.8,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+er (her),short aw,ɜː,ɔ,20,0.9,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+oy (boy),o (go),ɔɪ,oʊ,19,0.947,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+er (her),u (cup),ɜː,ʌ,19,0.842,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+s (sun),ts (cats),s,ts,19,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+a (cat),soft uh (about),æ,ə,18,0.833,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+z (zoo),th (this),z,ð,18,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+oo (food),i (sit),uː,ɪ,17,0.941,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+w (we),r (red),w,ɹ,17,0.941,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+s (sun),t (top),s,t,17,0.882,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+r (red),j (jet),ɹ,dʒ,16,0.938,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+er (her),long pure o,ɜː,oː,16,0.875,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),soft uh (about),l,ə,16,0.875,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+u (cup),i (my),ʌ,aɪ,16,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+aw (saw),ow (now),ɔː,aʊ,15,0.867,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+t (top),ts (cats),t,ts,15,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+z (zoo),d (dog),z,d,14,0.857,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+n (no),soft uh (about),n,ə,13,0.846,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+soft uh (about),i (my),ə,aɪ,13,0.846,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+u (cup),ee (see),ʌ,iː,13,0.846,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+ch (chair),sh (ship),tʃ,ʃ,12,0.917,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+p (pen),b (bat),p,b,12,0.917,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),pure o (Spanish o),l,o,12,0.833,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+d (dog),soft uh (about),d,ə,12,0.917,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),y (yes),l,j,12,0.833,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+soft uh (about),oo (book),ə,ʊ,12,0.917,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+r (red),a (father),ɹ,ɑː,11,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),o (go),l,oʊ,11,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+s (sun),th (think),s,θ,11,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+a (cat),aː,æ,aː,11,0.818,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+oo (book),pure o (Spanish o),ʊ,o,11,0.909,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+er (her),o (go),ɜː,oʊ,10,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+oo (food),ee (see),uː,iː,10,0.8,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+r (red),ch (chair),ɹ,tʃ,10,0.9,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+d (dog),j (jet),d,dʒ,9,0.889,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+l (let),oo (book),l,ʊ,9,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+t (top),j (jet),t,dʒ,9,0.889,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+er (her),a (father),ɜː,ɑː,9,0.889,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+t (top),th (think),t,θ,8,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+i (my),soft uh,aɪ,ɐ,8,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+v (van),l (let),v,l,8,0.875,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+b (bat),v (van),b,v,8,1.0,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')
+aw (saw),soft uh (about),ɔː,ə,8,0.875,removed,a different sound: a real mistake for 'perfect' (may be fine for 'understandable')

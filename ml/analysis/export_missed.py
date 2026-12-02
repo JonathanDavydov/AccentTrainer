@@ -21,7 +21,8 @@ REPO = be.REPO
 OUT = be.OUT
 
 # Cut-offs tuned on the balanced train half (printed by balanced_eval.py).
-BEST = {"gop_missing": 0.0, "gop_swap_ok": None, "gop_swap_wrong": -5.0, "word_check": 0.6}
+BEST = {"gop_missing": 0.0, "gop_swap_ok": -1.0, "gop_swap_wrong": -5.0, "word_check": 0.6,
+        "word_col": "word_bad_share_strict"}
 
 # Plain-English names for sounds, so nobody has to read IPA.
 SOUND = {
@@ -48,12 +49,14 @@ def say(sym) -> str:
     return SOUND.get(sym, sym)
 
 
-def why_green(r) -> str:
+def why_green(r, eq) -> str:
     if r.status == "ok":
         return "The model heard the right sound"
     if r.status == "missing":
         return "The model heard nothing, but the second check said the sound was there"
-    return "On the spelling list (model writes it differently, usually fine)"
+    if (r.expected, r.heard) in eq:
+        return "On the spelling list (same sound, written differently)"
+    return "The model heard a different sound, but the second check said the right one was there"
 
 
 def main():
@@ -63,12 +66,12 @@ def main():
     args = ap.parse_args()
 
     train, test = be.load(OUT / "phones_train.csv"), be.load(OUT / "phones_test.csv")
-    eq = be.learn_equivalents(train)
-    test = be.add_word_check(test, eq)
+    eq = be.learn_equivalents(train) & be.SPELLING_VARIANTS  # strict list: true spelling differences only
+    test = be.add_word_check(test, eq, "word_bad_share_strict")
     test["ours"] = be.g_improved(test, eq, **BEST)
     test["backend"] = be.g_current(test)
     missed = test[(test.teacher == "wrong") & (test.ours == "correct")].copy()
-    missed["why"] = [why_green(r) for r in missed.itertuples()]
+    missed["why"] = [why_green(r, eq) for r in missed.itertuples()]
     counts = missed.why.value_counts()
 
     # Equal share per reason, clearest mistakes (lowest teacher score) first.
