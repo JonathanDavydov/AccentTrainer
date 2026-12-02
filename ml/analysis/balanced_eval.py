@@ -50,6 +50,27 @@ def load(path: Path) -> pd.DataFrame:
     return d
 
 
+# For the "perfect" level the spelling list may only forgive TRUE spelling differences: the same
+# sound written another way by the model. Any pair where the speaker made a different sound is
+# removed (saved to spelling_list.csv, since some may be fine for the "understandable" level).
+SPELLING_VARIANTS = {
+    ("iː", "i"), ("uː", "u"), ("ʊ", "u"),              # long vs short mark, same vowel
+    ("ɔː", "oː"), ("ɔː", "ɔ"), ("ɔː", "o"),            # "aw" written as a pure o / short aw
+    ("oʊ", "oː"), ("oʊ", "o"),                         # "o" (go) written without the glide
+    ("eɪ", "e"), ("eɪ", "eː"),                         # "ay" (day) written without the glide
+    ("ɑː", "a"), ("ɑː", "aː"), ("ʌ", "a"),             # "a" (father) / "u" (cup) written as a
+    ("ə", "ʌ"), ("ə", "ɐ"),                            # soft uh written as stressed / other uh
+    ("ɜː", "ɚ"), ("ə", "ɚ"), ("ɚ", "ɹ"), ("ə", "ɹ"),   # "er" and "uh + r" written together
+    ("ɔː", "ɑː"),                                      # caught = cot, normal for many Americans
+    ("t", "ɾ"), ("d", "ɾ"),                            # quick d in "water", "ladder"
+    ("h", "x"),                                        # h written as a rougher h
+    ("iː", "i5"),                                      # model token glitch
+}
+
+SPELLING_REASON = "same sound, written differently by the model"
+REMOVED_REASON = "a different sound: a real mistake for 'perfect' (may be fine for 'understandable')"
+
+
 def learn_equivalents(train: pd.DataFrame, min_count=8, min_share_ok=0.8) -> set:
     w = train[train.status == "wrong"]
     t = w.assign(ok=w.teacher == "correct").groupby(["expected", "heard"]).ok.agg(["size", "mean"])
@@ -57,7 +78,7 @@ def learn_equivalents(train: pd.DataFrame, min_count=8, min_share_ok=0.8) -> set
     return eq - LESSON_MISTAKES
 
 
-def add_word_check(df: pd.DataFrame, eq: set) -> pd.DataFrame:
+def add_word_check(df: pd.DataFrame, eq: set, col: str = "word_bad_share") -> pd.DataFrame:
     """Share of each word's sounds that are off, even after forgiving.
 
     A sound counts as fine if the model heard it, it's on the spelling list, or it was dropped but
@@ -67,7 +88,7 @@ def add_word_check(df: pd.DataFrame, eq: set) -> pd.DataFrame:
             | ((df.status == "wrong") & pd.Series(list(zip(df.expected, df.heard)), index=df.index).isin(eq))
             | ((df.status == "missing") & (df.fa_gop.fillna(-99) >= 0.0)))
     df = df.copy()
-    df["word_bad_share"] = (~fine).groupby([df.utt_id, df.word_index]).transform("mean")
+    df[col] = (~fine).groupby([df.utt_id, df.word_index]).transform("mean")
     return df
 
 
@@ -91,14 +112,14 @@ def g_current(df):
 
 
 def g_improved(df, eq, swaps_close=True, gop_missing=None, gop_swap_ok=None, gop_swap_wrong=None,
-               word_check=None):
+               word_check=None, word_col="word_bad_share"):
     """Our changes, switchable one by one.
 
     word_check: if this share (or more) of a word's sounds are off, the word is broken and every
     sound in it is graded by the strict backend rules: no spelling list, no forgiving.
     """
     strict = g_current(df)
-    broken = (df.word_bad_share.values >= word_check) if word_check is not None else np.zeros(len(df), bool)
+    broken = (df[word_col].values >= word_check) if word_check is not None else np.zeros(len(df), bool)
     out = []
     for i, (s, e, h, c, g) in enumerate(zip(df.status, df.expected, df.heard, df.confidence, df.fa_gop.fillna(-99))):
         if broken[i]:
@@ -141,7 +162,7 @@ def balanced_sample(df, classes: dict, seed=0) -> pd.DataFrame:
     return pd.concat(parts)
 
 
-def tune(train_bal: pd.DataFrame, eq: set, word_checks=(None,)) -> dict:
+def tune(train_bal: pd.DataFrame, eq: set, word_checks=(None,), word_col="word_bad_share") -> dict:
     """Pick forced-alignment cut-offs (and the word check) on the balanced train sample."""
     y = train_bal.teacher.values
     best = (-1, None)
@@ -152,12 +173,25 @@ def tune(train_bal: pd.DataFrame, eq: set, word_checks=(None,)) -> dict:
                     if so is not None and sw is not None and sw >= so:
                         continue
                     p = g_improved(train_bal, eq, gop_missing=gm, gop_swap_ok=so, gop_swap_wrong=sw,
-                                   word_check=wc)
+                                   word_check=wc, word_col=word_col)
                     score = metrics(y, p)["balanced accuracy"]
                     if score > best[0]:
                         best = (score, {"gop_missing": gm, "gop_swap_ok": so, "gop_swap_wrong": sw,
-                                        "word_check": wc})
+                                        "word_check": wc, "word_col": word_col})
     return best[1]
+
+
+def save_spelling_list(train: pd.DataFrame, eq: set, kept: set) -> None:
+    """Write every learned pair, kept or removed, to ml/analysis/spelling_list.csv (committed)."""
+    w = train[train.status == "wrong"]
+    t = w.assign(ok=w.teacher == "correct").groupby(["expected", "heard"]).ok.agg(["size", "mean"])
+    from export_missed import say  # plain-English sound names
+    rows = [{"should_be": say(e), "model_heard": say(h), "expected": e, "heard": h, "times_seen": int(t.loc[(e, h), "size"]),
+             "teachers_said_correct": round(float(t.loc[(e, h), "mean"]), 3),
+             "perfect_level": "keep" if (e, h) in kept else "removed",
+             "reason": SPELLING_REASON if (e, h) in kept else REMOVED_REASON} for e, h in eq]
+    (pd.DataFrame(rows).sort_values(["perfect_level", "times_seen"], ascending=[True, False])
+     .to_csv(Path(__file__).with_name("spelling_list.csv"), index=False))
 
 
 def main():
@@ -174,7 +208,13 @@ def main():
 
     eq = learn_equivalents(train)
     print(f"\nequivalents learned on the train half: {len(eq)} (lesson mistakes excluded)")
+    eq_strict = eq & SPELLING_VARIANTS
+    print(f"strict spelling list (true spelling differences only): {len(eq_strict)} kept, "
+          f"{len(eq - eq_strict)} removed -> spelling_list.csv")
+    save_spelling_list(train, eq, eq_strict)
     train, test = add_word_check(train, eq), add_word_check(test, eq)
+    train = add_word_check(train, eq_strict, "word_bad_share_strict")
+    test = add_word_check(test, eq_strict, "word_bad_share_strict")
 
     thirds = lambda df: {lab: (df.teacher == lab).values for lab in LABELS}  # noqa: E731
     train_bal = balanced_sample(train, thirds(train))
@@ -182,6 +222,9 @@ def main():
     print(f"cut-offs tuned on the balanced train half (no word check): {best_old}")
     best = tune(train_bal, eq, word_checks=[0.34, 0.4, 0.5, 0.6, 0.67, 0.75, 1.0])
     print(f"cut-offs tuned on the balanced train half (with word check): {best}")
+    best_strict = tune(train_bal, eq_strict, word_checks=[0.34, 0.4, 0.5, 0.6, 0.67, 0.75, 1.0],
+                       word_col="word_bad_share_strict")
+    print(f"cut-offs tuned on the balanced train half (word check + strict list): {best_strict}")
 
     graders = {
         "always green (everything correct)": lambda df: g_always(df, "correct"),
@@ -191,6 +234,7 @@ def main():
         "+ forced alignment, dropped sounds": lambda df: g_improved(df, eq, gop_missing=best_old["gop_missing"]),
         "+ forced alignment, swaps too (tuned)": lambda df: g_improved(df, eq, **best_old),
         "+ word check (broken word = strict)": lambda df: g_improved(df, eq, **best),
+        "+ strict spelling list (real mistakes removed)": lambda df: g_improved(df, eq_strict, **best_strict),
     }
 
     rows = {}

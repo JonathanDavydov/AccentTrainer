@@ -31,6 +31,16 @@ English sentences read by non-native speakers, every sound scored 0–2 by teach
    kind graded right, mistakes caught, correct sounds wrongly flagged, balanced accuracy, kappa.
    It includes the **word check**: if 60% or more of a word's sounds are off, every sound in that
    word is graded by the strict backend rules (no spelling list, no forgiving).
+
+   **Spelling list** (`spelling_list.csv`): pairs "should be X, model heard Y" that are graded
+   green. For the "perfect" level only the 24 true spelling differences are kept (same sound,
+   written differently by the model, e.g. "ee" vs "short ee", the quick d in "water"). The 98
+   removed pairs are real sound changes ("l" heard as "r", "k" heard as "g").
+
+   > **Note for the "understandable" level:** the removed pairs are saved on purpose. Many of them
+   > are still easy to understand, especially in context ("college" said as "corrage", "create"
+   > said as "greate"). They are candidates to forgive in the understood check, as long as the word
+   > doesn't turn into a different word.
 4. **Listen** (`export_missed.py`): builds `out/missed/index.html`, a page to listen to real
    mistakes (teacher: wrong) that our grading still marked green, and why.
 5. **Hand off**: give Juan the new numbers for `backend/scoring.py`.
