@@ -24,7 +24,16 @@ English sentences read by non-native speakers, every sound scored 0–2 by teach
    - Baseline: one global confidence threshold.
    - Context-aware: the same with stress, function word and vowel/consonant as features, to show
      that context improves agreement (for example "this" said as "thes" is fine, "text" as "tixt" is not).
-3. **Hand off**: give Juan the new numbers for `backend/scoring.py`.
+3. **Fair test** (`balanced_eval.py`): about 96% of the teachers' scores are "correct", so "always
+   green" already agrees 96% of the time and raw agreement is meaningless. This script tunes on the
+   train half and tests on the test half (different speakers), on balanced samples (1/3 correct,
+   accented, wrong; and 50/50). It reports only numbers "always green" can't game: share of each
+   kind graded right, mistakes caught, correct sounds wrongly flagged, balanced accuracy, kappa.
+   It includes the **word check**: if 60% or more of a word's sounds are off, every sound in that
+   word is graded by the strict backend rules (no spelling list, no forgiving).
+4. **Listen** (`export_missed.py`): builds `out/missed/index.html`, a page to listen to real
+   mistakes (teacher: wrong) that our grading still marked green, and why.
+5. **Hand off**: give Juan the new numbers for `backend/scoring.py`.
 
 ## Setup (Windows)
 
@@ -44,6 +53,9 @@ From the repo root:
 ml/.venv/Scripts/python ml/analysis/extract_phones.py --limit 20     # quick trial
 ml/.venv/Scripts/python ml/analysis/extract_phones.py                # full train split (resumable)
 ml/.venv/Scripts/jupyter lab ml/analysis/calibration.ipynb
+ml/.venv/Scripts/python ml/analysis/extract_phones.py --parquet datasets/speechocean762/test.parquet --out ml/analysis/out/phones_test.csv
+ml/.venv/Scripts/python ml/analysis/balanced_eval.py                 # fair test, both halves
+ml/.venv/Scripts/python ml/analysis/export_missed.py                 # listening page
 ```
 
 Until PR #2 (the real backend) is merged, its code lives in a separate worktree at
