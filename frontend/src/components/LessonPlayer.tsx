@@ -127,7 +127,7 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
 
         {/* Live waveform: moves with the voice while recording, and again when playing the attempt back. */}
         <div className="mx-[1in] mt-10">
-          <Waveform levels={recorder.levels} active={recording || recorder.playing} />
+          <Waveform levels={recorder.levels} active={recording || recorder.playing} lit={recorder.lit} />
         </div>
 
         {/* One row: mic, Play my attempt, status, and Try again / Next word on the right. */}
