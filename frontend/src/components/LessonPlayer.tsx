@@ -93,6 +93,11 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
   const recording = recorder.state === "recording";
   // The passing attempt's letters hop green (and the word's ear turns green with them).
   const celebrate = phase === "feedback" && passed;
+  // Has the current word passed on any try? (Stays true if you record it again.)
+  const wordPassed = (best[index] ?? 0) > PASS_SCORE;
+  // Words finished, counting the current one as soon as it passes.
+  const wordsDone = index + (wordPassed ? 1 : 0);
+  const donePct = (wordsDone / lesson.items.length) * 100;
 
   return (
     <div className="flex flex-col gap-8">
@@ -185,9 +190,29 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
 
         {(error || recorder.error) && <p className="mt-4 font-bold text-bad">{error ?? recorder.error}</p>}
 
-        {/* Lesson progress, doubling as the divider between the recorder and the explanation. */}
-        <div className="mt-12 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
-          <div className="h-full rounded-full bg-ok transition-all" style={{ width: `${(index / lesson.items.length) * 100}%` }} />
+        {/* Lesson progress, counting words done ("0/4" at the start). It grows the moment a word passes, while
+            its letters hop green, and doubles as the divider between the recorder and the explanation. */}
+        <div
+          className="relative mt-12 h-[19px] overflow-hidden rounded-full bg-line"
+          role="progressbar"
+          aria-label={`${wordsDone} of ${lesson.items.length} words done`}
+          aria-valuemin={0}
+          aria-valuemax={lesson.items.length}
+          aria-valuenow={wordsDone}
+        >
+          <div className="h-full rounded-full bg-ok transition-[width] duration-700 ease-out" style={{ width: `${donePct}%` }} />
+          {/* The count, twice: light text over the empty track, and a dark copy clipped to the green fill,
+              so the number stays readable wherever the fill edge crosses it. */}
+          <span className="absolute inset-0 grid place-items-center text-xs font-bold text-ink">
+            {wordsDone}/{lesson.items.length}
+          </span>
+          <span
+            className="absolute inset-0 grid place-items-center text-xs font-bold text-paper transition-[clip-path] duration-700 ease-out"
+            style={{ clipPath: `inset(0 ${100 - donePct}% 0 0)` }}
+            aria-hidden="true"
+          >
+            {wordsDone}/{lesson.items.length}
+          </span>
         </div>
 
         {phase === "feedback" && result && <Feedback result={result} />}
