@@ -9,10 +9,10 @@ const COLOR: Record<Mark, string> = {
   close: "border-close",
   wrong: "border-bad",
   missing: "border-bad",
-  extra: "border-bad",
+  extra: "border-close", // an added sound (the e in "eschool") is a polish hint, not a failure
 };
 
-const RANK: Record<Mark, number> = { idle: 0, ok: 1, close: 2, extra: 3, missing: 3, wrong: 3 };
+const RANK: Record<Mark, number> = { idle: 0, ok: 1, close: 2, extra: 2, missing: 3, wrong: 3 };
 const worst = (a: Mark, b: Mark) => (RANK[b] > RANK[a] ? b : a);
 
 /**
