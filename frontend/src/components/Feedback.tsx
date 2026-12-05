@@ -3,20 +3,22 @@ import { getTip } from "@/lib/tips";
 import { speak } from "@/lib/speech";
 import { soundName } from "@/lib/soundNames";
 
+/** The one-line verdict, kept plain: just what we heard. */
 function describe(p: PhonemeResult): string {
-  if (p.status === "close") return `Almost: your "${soundName(p.expected!)}" is getting close.`;
-  if (p.status === "missing") return `We didn't hear the "${soundName(p.expected!)}" sound.`;
-  if (p.status === "extra") return `We heard an extra "${soundName(p.heard!)}" sound.`;
-  return `Your "${soundName(p.expected!)}" sounded like "${soundName(p.heard!)}".`;
+  if (p.status === "missing") return `We didn't hear "${soundName(p.expected!)}".`;
+  if (p.status === "extra") return `We heard an extra "${soundName(p.heard!)}".`;
+  return `We heard "${soundName(p.heard!)}" instead of "${soundName(p.expected!)}".`; // wrong or close
 }
 
 interface Props {
   result: AnalyzeResponse;
-  passed: boolean;
 }
 
-/** The explanation under the progress bar. Try again / Next word live above the bar, in LessonPlayer. */
-export function Feedback({ result, passed }: Props) {
+/**
+ * The explanation under the progress bar: the biggest slip in one plain line, with an optional tip.
+ * Continue lives above the bar, in LessonPlayer; a pass is celebrated by the letter hop, not text here.
+ */
+export function Feedback({ result }: Props) {
   // Real mistakes (red) come before polish hints (yellow: close sounds and extra sounds).
   const isRed = (s: string) => s === "wrong" || s === "missing";
   const firstError = result.phonemes.find((p) => isRed(p.status)) ?? result.phonemes.find((p) => p.status !== "ok");
@@ -25,8 +27,6 @@ export function Feedback({ result, passed }: Props) {
   return (
     <div className="flex flex-col gap-6 pt-10" aria-live="polite">
       {/* No score shown on purpose: the coloured underline is the feedback. */}
-      {passed && <p className="text-lg font-bold">Nice! That one landed.</p>}
-
       {firstError && (
         <details className="group">
           {/* Collapsed by default: just the one-line verdict. Open it for the why, the how and the drills. */}

@@ -189,7 +189,7 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
         </div>
 
         {phase === "feedback" && result && (
-          <Feedback result={result} passed={passed} />
+          <Feedback result={result} />
         )}
       </section>
 
