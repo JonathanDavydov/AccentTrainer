@@ -54,6 +54,8 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
     }
   }
 
+  // The waveform draws itself in place, left to right, and keeps its shape after recording.
+  // It starts moving when you tap the mic, and recording stops when it reaches the last bar.
   const recorder = useRecorder(submit);
 
   function retry() {
@@ -89,6 +91,8 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
   }
 
   const recording = recorder.state === "recording";
+  // The passing attempt's letters hop green (and the word's ear turns green with them).
+  const celebrate = phase === "feedback" && passed;
 
   return (
     <div className="flex flex-col gap-8">
@@ -96,42 +100,52 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
         <Link href="/practice" className="font-bold hover:text-ink">
           ← Lessons
         </Link>
-        <span>·</span>
-        <span>{lesson.title}</span>
-        <span className="ml-auto">
-          Word {index + 1} of {lesson.items.length}
-        </span>
+        {/* The lesson's sound, in the palette's warm pink, right under "Practice" in the header. */}
+        <span className="mr-3 ml-auto text-3xl font-bold text-secondary-300/70">{lessonLetters(lesson.sounds)}</span>
       </div>
-      {/* Centred in the remaining screen height, nudged a little above the middle ("optical centre"). */}
-      <section className="flex min-h-[calc(100svh-16rem)] flex-col justify-center pb-[8svh]">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-4">
-              <UnderlinedWord key={index} item={item} result={phase === "feedback" ? result : null} celebrate={phase === "feedback" && passed} />
-              <button
-                onClick={() => speak(item.text)}
-                aria-label={`Hear how "${item.text}" should sound`}
-                title="Hear the word"
-                // White, like the word it reads out.
-                className="grid size-12 shrink-0 place-items-center rounded-full border-[1.5px] border-ink/40 text-ink hover:border-ink"
-              >
-                <EarIcon />
-              </button>
-            </div>
-          </div>
-          <div className="min-w-24 text-center">
-            <span className="block font-display text-5xl leading-none font-extrabold text-highlight">{lessonLetters(lesson.sounds)}</span>
-            <small className="text-ink-soft">sound to watch</small>
+      {/* Starts 1½ inches below the "← Lessons" line (the wrapper's gap-8 already gives 2rem of it). */}
+      <section className="mt-[calc(1.5in-2rem)] flex flex-col">
+        {/* The word, centred on the page; its ear hangs off its right side so it doesn't shift it. */}
+        <div className="flex justify-center">
+          <div className="relative flex items-center">
+            {/* A passed word's letters hop once (keyed by word, so it replays on each new word). */}
+            <UnderlinedWord key={index} item={item} result={phase === "feedback" ? result : null} celebrate={celebrate} />
+            <button
+              onClick={() => speak(item.text)}
+              aria-label={`Hear how "${item.text}" should sound`}
+              title="Hear the word"
+              // White, like the word it reads out; turns green with the letters when the word passes,
+              // right after the last letter's hop.
+              className={`absolute top-1/2 left-full ml-1 grid size-12 shrink-0 -translate-y-1/2 place-items-center rounded-full transition-colors duration-300 ${
+                celebrate ? "text-ok" : "text-ink hover:text-ink-soft"
+              }`}
+              style={celebrate ? { transitionDelay: `${item.text.replace(/\s/g, "").length * 70}ms` } : undefined}
+            >
+              <EarIcon className="size-10" />
+            </button>
           </div>
         </div>
 
-        {/* Live waveform: moves with the voice while recording, and again when playing the attempt back. */}
-        <div className="mx-[1in] mt-10">
+        {/* Waveform: draws itself while recording, and lights up again when playing the attempt back. */}
+        <div className="relative mx-[1in] mt-[calc(2.5rem+0.25in)]">
           <Waveform levels={recorder.levels} active={recording || recorder.playing} lit={recorder.lit} />
+          {/* Replays your attempt: a grey ear that turns blue while playing; tap again to stop. It hangs just off
+              the wave's right end (absolute, so the wave stays centred under the word). */}
+          <button
+            onClick={recorder.playing ? recorder.stopPlayback : recorder.play}
+            disabled={!recorder.audioUrl || recording}
+            aria-label={recorder.playing ? "Stop playing your attempt" : "Play your attempt"}
+            title={recorder.playing ? "Stop playing" : "Play your attempt"}
+            className={`absolute top-1/2 left-full ml-2 grid size-12 shrink-0 -translate-y-1/2 place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${
+              recorder.playing ? "text-brand" : "text-ink-soft hover:text-ink"
+            }`}
+          >
+            <EarIcon className="size-10" />
+          </button>
         </div>
 
-        {/* One row: mic, Play my attempt, status, and Try again / Next word on the right. */}
-        <div className="mt-6 flex min-h-20 flex-wrap items-center gap-5">
+        {/* One row: mic, status, and Try again / Next word on the right. */}
+        <div className="mt-[calc(1.5rem+0.25in)] flex min-h-20 flex-wrap items-center gap-5">
           {/* The mic stays after an attempt: tapping it then clears the feedback and records a new try. */}
           <button
             onClick={
@@ -151,18 +165,6 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
             <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               {recording ? <rect x="7" y="7" width="10" height="10" rx="1.5" /> : <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></>}
             </svg>
-          </button>
-          {/* Blue, like the mic and the waveform it plays back. Filled while playing; tap again to stop. */}
-          <button
-            onClick={recorder.playing ? recorder.stopPlayback : recorder.play}
-            disabled={!recorder.audioUrl || recording}
-            aria-label={recorder.playing ? "Stop playing your attempt" : "Play your attempt"}
-            title={recorder.playing ? "Stop playing" : "Play your attempt"}
-            className={`grid size-12 shrink-0 place-items-center rounded-full border-[1.5px] border-brand disabled:cursor-not-allowed disabled:opacity-40 ${
-              recorder.playing ? "bg-brand text-brand-ink" : "text-brand hover:bg-brand/15"
-            }`}
-          >
-            <SpeakerIcon />
           </button>
           <p className="text-ink-soft" aria-live="polite">
             {phase === "analyzing"
@@ -188,9 +190,7 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
           <div className="h-full rounded-full bg-ok transition-all" style={{ width: `${(index / lesson.items.length) * 100}%` }} />
         </div>
 
-        {phase === "feedback" && result && (
-          <Feedback result={result} />
-        )}
+        {phase === "feedback" && result && <Feedback result={result} />}
       </section>
 
       {USE_MOCK_ANALYZE && (
@@ -199,16 +199,6 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
         </p>
       )}
     </div>
-  );
-}
-
-/** A speaker with sound waves. */
-function SpeakerIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" />
-      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-    </svg>
   );
 }
 
@@ -261,9 +251,9 @@ function LessonSummary({
 }
 
 /** An ear: "listen to how it should sound". */
-function EarIcon() {
+function EarIcon({ className = "size-6" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M6 8.5a6 6 0 0 1 12 0c0 3.5-2.5 4.5-3.5 6.5S13.5 20 11 20a3 3 0 0 1-3-3" />
       <path d="M15 8.5a3 3 0 0 0-6 0c0 1.2.8 1.8 1.5 2.3" />
     </svg>
