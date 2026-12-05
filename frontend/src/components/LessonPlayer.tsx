@@ -149,7 +149,7 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
           </button>
         </div>
 
-        {/* One row: mic, status, and Try again / Next word on the right. */}
+        {/* One row: mic, status, and Continue on the right. */}
         <div className="mt-[calc(1.5rem+0.25in)] flex min-h-20 flex-wrap items-center gap-5">
           {/* The mic stays after an attempt: tapping it then clears the feedback and records a new try. */}
           <button
@@ -178,14 +178,15 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
                 ? "Listening… tap again when you're done."
                 : null}
           </p>
-          {phase === "feedback" && result && (
-            <button
-              onClick={passed ? next : retry}
-              className="ml-auto rounded-xl bg-brand px-5 py-3 font-bold text-brand-ink hover:opacity-90"
-            >
-              {passed ? (isLastItem ? "Finish lesson" : "Next word") : "Try again"}
-            </button>
-          )}
+          {/* Always there, faded and unclickable until the word passes; after that it stays, even if you record
+              the word again for practice. (No "Try again": the mic does that.) */}
+          <button
+            onClick={next}
+            disabled={!wordPassed || recording || phase === "analyzing"}
+            className="ml-auto rounded-xl bg-brand px-5 py-3 font-bold text-brand-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Continue
+          </button>
         </div>
 
         {(error || recorder.error) && <p className="mt-4 font-bold text-bad">{error ?? recorder.error}</p>}
