@@ -4,24 +4,35 @@ import { useEffect, useRef, useState } from "react";
 
 export type RecorderState = "idle" | "recording" | "error";
 
-/** How many bars the waveform has: one loudness reading each, newest on the right. */
-export const WAVE_BARS = 64;
-const WAVE_EVERY_MS = 60; // 64 × 60ms ≈ 3.8s, about one recording
-const LEVEL_GAIN = 5; // normal speech lands around 0.3–0.9 after this
+/** How many bars the waveform has: one loudness reading each, drawn left to right. */
+export const WAVE_BARS = 128;
+const WAVE_EVERY_MS = 20; // 128 × 20ms ≈ 2.6s across; recording stops when the last bar is drawn
+// Bar height from the loudest sample, on a decibel scale like hearing: -50 dB (room hush) → 0, 0 dB → 1.
+// Loud speech lands around 0.7–0.95 instead of clipping at the top, and quiet sounds still show.
+const FLOOR_DB = -50;
+const loudness = (peak: number) => Math.max(0, Math.min(1, 1 - (20 * Math.log10(peak + 1e-6)) / FLOOR_DB));
 const silent = () => Array<number>(WAVE_BARS).fill(0);
+/** The readings so far, padded with silence on the right. */
+const padded = (history: number[]) => [...history, ...Array<number>(WAVE_BARS - history.length).fill(0)];
 
 /**
- * Records from the microphone with MediaRecorder and hands back the blob as-is
- * (the backend converts formats). Stops by itself after `maxMs`.
- * While recording or playing back, `levels` holds recent loudness readings (0–1, oldest first)
- * for the waveform bars: louder speech makes taller bars.
+ * Records from the microphone with MediaRecorder and hands back the blob as-is (the backend converts formats).
+ *
+ * While recording, each loudness reading (0–1) is written to the next bar from the left, so `levels` draws
+ * the recording left to right like an audio editor's waveform, and its shape stays after you stop.
+ * Recording stops by itself when it reaches the last bar (about 2.6 seconds), or when you call `stop`.
+ * Playing it back lights the bars up left to right in step with the audio: `lit` is how many bars,
+ * from the left, are lit.
  */
-export function useRecorder(onDone: (audio: Blob) => void, maxMs = 4000) {
+export function useRecorder(onDone: (audio: Blob) => void) {
   const [state, setState] = useState<RecorderState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [levels, setLevels] = useState<number[]>(silent);
   const [playing, setPlaying] = useState(false);
+  const [lit, setLit] = useState(0);
+  const historyRef = useRef<number[]>([]); // every reading of the current take, one per bar
+  const playTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const playerRef = useRef<HTMLAudioElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -36,6 +47,7 @@ export function useRecorder(onDone: (audio: Blob) => void, maxMs = 4000) {
   useEffect(
     () => () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      if (playTimerRef.current) clearInterval(playTimerRef.current);
       playerRef.current?.pause();
       stopMeter();
       const rec = recorderRef.current;
@@ -45,37 +57,36 @@ export function useRecorder(onDone: (audio: Blob) => void, maxMs = 4000) {
   );
   useEffect(() => () => void (audioUrl && URL.revokeObjectURL(audioUrl)), [audioUrl]);
 
-  /**
-   * Measures loudness many times a second and pushes it onto `levels`.
-   * `connect` builds the audio source (the mic, or the recording being played back);
-   * `toSpeakers` also sends it to the speakers, which playback needs and the mic must not do (echo).
-   */
-  function startMeter(connect: (ctx: AudioContext) => AudioNode, toSpeakers = false) {
+  /** Measures the mic's loudness every bar and writes it to the next bar; stops recording at the last one. */
+  function startMeter(stream: MediaStream) {
     stopMeter();
     const ctx = new AudioContext();
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = 2048;
-    connect(ctx).connect(analyser);
-    if (toSpeakers) analyser.connect(ctx.destination);
+    analyser.fftSize = 512; // ~11ms window, close to the 20ms bar, so it reacts instantly
+    ctx.createMediaStreamSource(stream).connect(analyser); // not to the speakers: that would echo
     const samples = new Float32Array(analyser.fftSize);
     const tick = () => {
       analyser.getFloatTimeDomainData(samples);
-      let sum = 0;
-      for (const s of samples) sum += s * s;
-      const level = Math.min(1, Math.sqrt(sum / samples.length) * LEVEL_GAIN);
-      setLevels((prev) => [...prev.slice(1), level]);
+      let peak = 0;
+      for (const s of samples) peak = Math.max(peak, Math.abs(s));
+      const history = historyRef.current;
+      if (history.length >= WAVE_BARS) return; // already full; the recorder is stopping
+      history.push(loudness(peak)); // raw, unsmoothed: each bar shows exactly its own moment
+      setLevels(padded(history));
+      setLit(history.length);
+      if (history.length === WAVE_BARS) stop(); // reached the last bar
     };
     // A plain interval rather than requestAnimationFrame, which browsers pause in background tabs.
     meterRef.current = { ctx, timer: setInterval(tick, WAVE_EVERY_MS) };
   }
 
+  /** Stops measuring; the bars keep the recording's shape. */
   function stopMeter() {
     const meter = meterRef.current;
     if (!meter) return;
     clearInterval(meter.timer);
     void meter.ctx.close();
     meterRef.current = null;
-    setLevels(silent());
   }
 
   async function start() {
@@ -95,6 +106,7 @@ export function useRecorder(onDone: (audio: Blob) => void, maxMs = 4000) {
     rec.ondataavailable = (e) => chunks.push(e.data);
     rec.onstop = () => {
       stopMeter();
+      setLit(0); // the shape stays, greyed, until it's played back
       stream.getTracks().forEach((t) => t.stop());
       const blob = new Blob(chunks, { type: rec.mimeType });
       setAudioUrl(URL.createObjectURL(blob));
@@ -104,9 +116,13 @@ export function useRecorder(onDone: (audio: Blob) => void, maxMs = 4000) {
     recorderRef.current = rec;
     rec.start();
     stopPlayback();
-    startMeter((ctx) => ctx.createMediaStreamSource(stream));
+    historyRef.current = [];
+    setLevels(silent());
+    setLit(0);
+    startMeter(stream);
     setState("recording");
-    timerRef.current = setTimeout(stop, maxMs);
+    // The meter stops recording at the last bar; this timer is only a backstop if it lags.
+    timerRef.current = setTimeout(stop, WAVE_BARS * WAVE_EVERY_MS + 1000);
   }
 
   function stop() {
@@ -115,13 +131,18 @@ export function useRecorder(onDone: (audio: Blob) => void, maxMs = 4000) {
     if (rec && rec.state !== "inactive") rec.stop();
   }
 
-  /** Plays the last recording back, with the waveform moving along to it. */
+  /** Plays the last recording back, lighting the bars left to right as it goes. */
   function play() {
     if (!audioUrl || state === "recording") return;
     stopPlayback();
     const audio = new Audio(audioUrl);
     playerRef.current = audio;
-    startMeter((ctx) => ctx.createMediaElementSource(audio), true);
+    // Each bar is WAVE_EVERY_MS long. (Uses that rather than the file's duration, which browsers often
+    // report as Infinity for fresh recordings.)
+    const bars = historyRef.current.length;
+    playTimerRef.current = setInterval(() => {
+      setLit(Math.min(bars, Math.ceil((audio.currentTime * 1000) / WAVE_EVERY_MS)));
+    }, WAVE_EVERY_MS);
     audio.onended = stopPlayback;
     setPlaying(true);
     void audio.play();
@@ -133,9 +154,11 @@ export function useRecorder(onDone: (audio: Blob) => void, maxMs = 4000) {
     audio.onended = null;
     audio.pause();
     playerRef.current = null;
-    stopMeter();
+    if (playTimerRef.current) clearInterval(playTimerRef.current);
+    playTimerRef.current = null;
+    setLit(0);
     setPlaying(false);
   }
 
-  return { state, error, audioUrl, levels, playing, start, stop, play, stopPlayback };
+  return { state, error, audioUrl, levels, lit, playing, start, stop, play, stopPlayback };
 }
