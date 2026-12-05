@@ -118,3 +118,20 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .mic-pulse::after { animation: none; opacity: 0.5; }
 }
+
+/* A word you got right: its letters hop up one after another, left to right (delay set per letter),
+   turning green as they jump and staying green. */
+@keyframes letter-hop {
+  0% { transform: translateY(0); color: var(--ink); }
+  40% { transform: translateY(-0.28em); color: var(--ok); }
+  60% { transform: translateY(0.03em); }
+  100% { transform: translateY(0); color: var(--ok); }
+}
+.letter-hop {
+  display: inline-block;
+  color: var(--ok); /* also the colour when motion is turned off */
+  animation: letter-hop 0.45s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter-hop { animation: none; }
+}

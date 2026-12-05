@@ -107,7 +107,7 @@ export function LessonPlayer({ lesson, nextLessonId }: Props) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-4">
-              <UnderlinedWord item={item} result={phase === "feedback" ? result : null} />
+              <UnderlinedWord key={index} item={item} result={phase === "feedback" ? result : null} celebrate={phase === "feedback" && passed} />
               <button
                 onClick={() => speak(item.text)}
                 aria-label={`Hear how "${item.text}" should sound`}
