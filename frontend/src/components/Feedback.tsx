@@ -17,7 +17,9 @@ interface Props {
 
 /** The explanation under the progress bar. Try again / Next word live above the bar, in LessonPlayer. */
 export function Feedback({ result, passed }: Props) {
-  const firstError = result.phonemes.find((p) => p.status !== "ok");
+  // Real mistakes (red) come before polish hints (yellow: close sounds and extra sounds).
+  const isRed = (s: string) => s === "wrong" || s === "missing";
+  const firstError = result.phonemes.find((p) => isRed(p.status)) ?? result.phonemes.find((p) => p.status !== "ok");
   const tip = getTip(firstError?.tip_id ?? null);
 
   return (
