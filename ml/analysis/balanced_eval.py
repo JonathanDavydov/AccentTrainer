@@ -1,17 +1,7 @@
-"""Fair evaluation of the "perfect" grading on a balanced test set.
+"""Tune on the train half, test on balanced samples of the test half (different speakers).
 
-speechocean762 is lopsided (about 96% of sounds rated correct), so "say everything is correct"
-already agrees with teachers 96% of the time. This script avoids that trap:
-
-  - Tune on the train half, test on the test half (different speakers).
-  - Test on BALANCED samples: equal numbers of correct / accented / wrong sounds (1/3 each), and
-    a 50/50 version (correct vs not correct).
-  - Report only numbers "always green" can't game: how many real mistakes are flagged
-    (catch rate), how many correct sounds are wrongly flagged (false alarms), balanced accuracy
-    and kappa. "Always green" and "always red" are included for comparison.
-
-Usage (from the repo root, after extract_phones.py has run on both halves):
-    ml/.venv/Scripts/python ml/analysis/balanced_eval.py
+~96% of speechocean762 sounds are rated correct, so raw agreement is meaningless; this
+reports catch rate, false alarms, balanced accuracy and kappa instead.
 """
 
 import argparse
@@ -24,20 +14,18 @@ from sklearn.metrics import cohen_kappa_score
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "ml" / "analysis" / "out"
-for cand in [REPO.parent / "backend-pr2" / "backend", REPO / "backend"]:
-    if (cand / "scoring.py").exists():
-        sys.path.insert(0, str(cand))
-        break
+sys.path.insert(0, str(REPO / "backend"))
 import scoring  # noqa: E402
 
 LABELS = ["correct", "accented", "wrong"]
-GRADE = {"ok": "correct", "close": "accented", "wrong": "wrong"}  # app colour -> teacher label
 RANK = {"correct": 0, "accented": 1, "wrong": 2}
 
-# Mistakes the lessons teach: never forgiven by the equivalents list.
+# Never forgiven, even when speechocean762's (mostly Mandarin) teachers did: these are
+# typical Spanish-speaker mistakes.
 LESSON_MISTAKES = {
     ("ð", "d"), ("ð", "z"), ("θ", "t"), ("θ", "s"), ("θ", "f"), ("ɪ", "i"), ("ɪ", "iː"),
     ("ʃ", "tʃ"), ("v", "b"), ("v", "w"), ("z", "s"), ("dʒ", "j"),
+    ("h", "x"), ("ʌ", "a"),
 }
 
 
@@ -50,25 +38,19 @@ def load(path: Path) -> pd.DataFrame:
     return d
 
 
-# For the "perfect" level the spelling list may only forgive TRUE spelling differences: the same
-# sound written another way by the model. Any pair where the speaker made a different sound is
-# removed (saved to spelling_list.csv, since some may be fine for the "understandable" level).
+# Same sound, written differently by the model. Learned pairs outside this set are real mistakes.
 SPELLING_VARIANTS = {
-    ("iː", "i"), ("uː", "u"), ("ʊ", "u"),              # long vs short mark, same vowel
-    ("ɔː", "oː"), ("ɔː", "ɔ"), ("ɔː", "o"),            # "aw" written as a pure o / short aw
-    ("oʊ", "oː"), ("oʊ", "o"),                         # "o" (go) written without the glide
-    ("eɪ", "e"), ("eɪ", "eː"),                         # "ay" (day) written without the glide
-    ("ɑː", "a"), ("ɑː", "aː"), ("ʌ", "a"),             # "a" (father) / "u" (cup) written as a
-    ("ə", "ʌ"), ("ə", "ɐ"),                            # soft uh written as stressed / other uh
-    ("ɜː", "ɚ"), ("ə", "ɚ"), ("ɚ", "ɹ"), ("ə", "ɹ"),   # "er" and "uh + r" written together
-    ("ɔː", "ɑː"),                                      # caught = cot, normal for many Americans
-    ("t", "ɾ"), ("d", "ɾ"),                            # quick d in "water", "ladder"
-    ("h", "x"),                                        # h written as a rougher h
-    ("iː", "i5"),                                      # model token glitch
+    ("iː", "i"), ("uː", "u"), ("ʊ", "u"),
+    ("ɔː", "oː"), ("ɔː", "ɔ"), ("ɔː", "o"),
+    ("oʊ", "oː"), ("oʊ", "o"),
+    ("eɪ", "e"), ("eɪ", "eː"),
+    ("ɑː", "a"), ("ɑː", "aː"),
+    ("ə", "ʌ"), ("ə", "ɐ"),
+    ("ɜː", "ɚ"), ("ə", "ɚ"), ("ɚ", "ɹ"), ("ə", "ɹ"),
+    ("ɔː", "ɑː"),
+    ("t", "ɾ"), ("d", "ɾ"),
+    ("iː", "i5"),
 }
-
-SPELLING_REASON = "same sound, written differently by the model"
-REMOVED_REASON = "a different sound: a real mistake for 'perfect' (may be fine for 'understandable')"
 
 
 def learn_equivalents(train: pd.DataFrame, min_count=8, min_share_ok=0.8) -> set:
@@ -79,11 +61,7 @@ def learn_equivalents(train: pd.DataFrame, min_count=8, min_share_ok=0.8) -> set
 
 
 def add_word_check(df: pd.DataFrame, eq: set, col: str = "word_bad_share") -> pd.DataFrame:
-    """Share of each word's sounds that are off, even after forgiving.
-
-    A sound counts as fine if the model heard it, it's on the spelling list, or it was dropped but
-    the second check is fairly sure it was there. Must run on whole recordings, before sampling.
-    """
+    """Share of each word's sounds still off after forgiving. Run before sampling."""
     fine = ((df.status == "ok")
             | ((df.status == "wrong") & pd.Series(list(zip(df.expected, df.heard)), index=df.index).isin(eq))
             | ((df.status == "missing") & (df.fa_gop.fillna(-99) >= 0.0)))
@@ -92,14 +70,11 @@ def add_word_check(df: pd.DataFrame, eq: set, col: str = "word_bad_share") -> pd
     return df
 
 
-# --- Graders: each returns the teacher-style label (correct / accented / wrong) per sound ----
-
 def g_always(df, label):
     return np.full(len(df), label)
 
 
 def g_current(df):
-    """The backend's scoring.py as it is today."""
     out = []
     for s, e, h, c in zip(df.status, df.expected, df.heard, df.confidence):
         if s == "ok":
@@ -113,11 +88,7 @@ def g_current(df):
 
 def g_improved(df, eq, swaps_close=True, gop_missing=None, gop_swap_ok=None, gop_swap_wrong=None,
                word_check=None, word_col="word_bad_share"):
-    """Our changes, switchable one by one.
-
-    word_check: if this share (or more) of a word's sounds are off, the word is broken and every
-    sound in it is graded by the strict backend rules: no spelling list, no forgiving.
-    """
+    """word_check: if this share of a word's sounds is off, grade the whole word with g_current."""
     strict = g_current(df)
     broken = (df[word_col].values >= word_check) if word_check is not None else np.zeros(len(df), bool)
     out = []
@@ -128,7 +99,7 @@ def g_improved(df, eq, swaps_close=True, gop_missing=None, gop_swap_ok=None, gop
             out.append("correct")
         elif s == "missing":
             out.append("correct" if gop_missing is not None and g >= gop_missing else "wrong")
-        else:  # a swap
+        else:
             if gop_swap_ok is not None and g >= gop_swap_ok:
                 out.append("correct")
             elif gop_swap_wrong is not None and g < gop_swap_wrong:
@@ -139,8 +110,6 @@ def g_improved(df, eq, swaps_close=True, gop_missing=None, gop_swap_ok=None, gop
                 out.append("wrong")
     return np.array(out)
 
-
-# --- Fair metrics -------------------------------------------------------------------------
 
 def metrics(y, p) -> dict:
     y, p = np.asarray(y), np.asarray(p)
@@ -156,14 +125,12 @@ def metrics(y, p) -> dict:
 
 
 def balanced_sample(df, classes: dict, seed=0) -> pd.DataFrame:
-    """classes: {name: mask}. Same number of rows from each class (the smallest class size)."""
     n = min(int(m.sum()) for m in classes.values())
     parts = [df[m].sample(n, random_state=seed) for m in classes.values()]
     return pd.concat(parts)
 
 
 def tune(train_bal: pd.DataFrame, eq: set, word_checks=(None,), word_col="word_bad_share") -> dict:
-    """Pick forced-alignment cut-offs (and the word check) on the balanced train sample."""
     y = train_bal.teacher.values
     best = (-1, None)
     for wc in word_checks:
@@ -182,20 +149,17 @@ def tune(train_bal: pd.DataFrame, eq: set, word_checks=(None,), word_col="word_b
 
 
 def save_spelling_list(train: pd.DataFrame, eq: set, kept: set) -> None:
-    """Write every learned pair, kept or removed, to ml/analysis/spelling_list.csv (committed)."""
     w = train[train.status == "wrong"]
     t = w.assign(ok=w.teacher == "correct").groupby(["expected", "heard"]).ok.agg(["size", "mean"])
-    from export_missed import say  # plain-English sound names
-    rows = [{"should_be": say(e), "model_heard": say(h), "expected": e, "heard": h, "times_seen": int(t.loc[(e, h), "size"]),
+    rows = [{"expected": e, "heard": h, "times_seen": int(t.loc[(e, h), "size"]),
              "teachers_said_correct": round(float(t.loc[(e, h), "mean"]), 3),
-             "perfect_level": "keep" if (e, h) in kept else "removed",
-             "reason": SPELLING_REASON if (e, h) in kept else REMOVED_REASON} for e, h in eq]
+             "perfect_level": "keep" if (e, h) in kept else "removed"} for e, h in eq]
     (pd.DataFrame(rows).sort_values(["perfect_level", "times_seen"], ascending=[True, False])
      .to_csv(Path(__file__).with_name("spelling_list.csv"), index=False))
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--train", type=Path, default=OUT / "phones_train.csv")
     ap.add_argument("--test", type=Path, default=OUT / "phones_test.csv")
     args = ap.parse_args()
