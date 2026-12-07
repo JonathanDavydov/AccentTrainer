@@ -19,6 +19,9 @@ MODEL_ID = os.getenv("ACCENT_MODEL", "facebook/wav2vec2-xlsr-53-espeak-cv-ft")
 SAMPLE_RATE = 16_000
 MAX_SECONDS = 15
 MIN_SECONDS = 0.3
+# Only real audio containers, read from the local file: blocks playlist/concat inputs that
+# would make ffmpeg open other files or URLs.
+ALLOWED_DEMUXERS = "matroska,webm,ogg,wav,mp3,mov,mp4,m4a,aac,flac"
 
 
 class InputError(ValueError):
@@ -30,7 +33,9 @@ def decode_audio(data: bytes) -> np.ndarray:
         f.write(data)
         f.flush()
         proc = subprocess.run(
-            ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", f.name, "-t", str(MAX_SECONDS),
+            ["ffmpeg", "-nostdin", "-loglevel", "error",
+             "-protocol_whitelist", "file", "-format_whitelist", ALLOWED_DEMUXERS,
+             "-i", f.name, "-t", str(MAX_SECONDS),
              "-f", "f32le", "-ac", "1", "-ar", str(SAMPLE_RATE), "pipe:1"],
             capture_output=True,
             timeout=30,
