@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 export interface Progress {
+  name: string;
   xp: number;
   streak: number;
   lastDay: string | null;
@@ -11,7 +12,7 @@ export interface Progress {
 
 const KEY = "accenttrainer.progress.v2";
 const EVENT = "accenttrainer:progress";
-const EMPTY: Progress = { xp: 0, streak: 0, lastDay: null, lessons: {} };
+const EMPTY: Progress = { name: "", xp: 0, streak: 0, lastDay: null, lessons: {} };
 
 let cachedRaw: string | null = null;
 let cached: Progress = EMPTY;
@@ -54,12 +55,24 @@ export function recordLesson(lessonId: string, xpEarned: number, accuracy: numbe
   const yesterday = dayKey(new Date(Date.now() - 86_400_000));
   const streak = prev.lastDay === today ? prev.streak : prev.lastDay === yesterday ? prev.streak + 1 : 1;
   const best = prev.lessons[lessonId]?.bestAccuracy ?? 0;
-  const next: Progress = {
+  return write({
+    ...prev,
     xp: prev.xp + xpEarned,
     streak,
     lastDay: today,
     lessons: { ...prev.lessons, [lessonId]: { completed: true, bestAccuracy: Math.max(best, accuracy) } },
-  };
+  });
+}
+
+export function setName(name: string) {
+  write({ ...read(), name: name.trim().slice(0, 30) });
+}
+
+export function resetProgress() {
+  write({ ...EMPTY, name: read().name });
+}
+
+function write(next: Progress): Progress {
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
