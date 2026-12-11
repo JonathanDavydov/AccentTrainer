@@ -1,22 +1,18 @@
-# Personal files
-docs/
-datasets/
-
-# Datasets and audio (too large for Git)
+# Data, audio and models (too large for Git)
 data/
 datasets/
+models/
+checkpoints/
+docs/
 *.wav
 *.flac
 *.mp3
 *.webm
 *.TextGrid
-
-# Trained models and checkpoints
-models/
-checkpoints/
 *.pt
 *.ckpt
 *.safetensors
+ml/analysis/out/
 
 # Python
 __pycache__/
@@ -30,6 +26,7 @@ node_modules/
 out/
 *.tsbuildinfo
 next-env.d.ts
+frontend/AGENTS.md
 
 # Secrets
 .env
@@ -40,6 +37,3 @@ next-env.d.ts
 Thumbs.db
 .vscode/
 .idea/
-
-# Generated analysis outputs
-ml/analysis/out/

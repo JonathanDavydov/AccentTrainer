@@ -2,8 +2,8 @@ import { analyze, type AnalyzeResponse, type L1 } from "./api";
 import { plain, type Unit } from "./course";
 import { mockAnalyze } from "./mockAnalyze";
 
-// Set NEXT_PUBLIC_USE_MOCK_ANALYZE=false in frontend/.env.local to use the real backend.
-export const USE_MOCK_ANALYZE = process.env.NEXT_PUBLIC_USE_MOCK_ANALYZE !== "false";
+// NEXT_PUBLIC_USE_MOCK_ANALYZE=true fakes results, for working on the UI without the backend.
+export const USE_MOCK_ANALYZE = process.env.NEXT_PUBLIC_USE_MOCK_ANALYZE === "true";
 
 export async function analyzeAttempt(opts: { audio: Blob; text: string; unit: Unit; attempt: number; l1: L1 }): Promise<AnalyzeResponse> {
   if (USE_MOCK_ANALYZE) {
