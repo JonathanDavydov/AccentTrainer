@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { UNITS, type LessonKind, type Unit } from "@/lib/course";
+import { UPCOMING_UNITS } from "@/lib/courses";
 import { useProgress } from "@/lib/progress";
 import { lessonLetters } from "@/lib/soundNames";
 import { ChatIcon, CheckIcon, HeadphonesIcon, LockIcon, MicIcon, SparkleIcon, TrophyIcon } from "./Icons";
@@ -30,6 +31,20 @@ export function CourseMap() {
     <div className="flex flex-col gap-10 pb-48">
       {UNITS.map((unit, ui) => (
         <UnitSection key={unit.id} unit={unit} index={ui} isDone={isDone} currentId={current?.id ?? null} />
+      ))}
+      {UPCOMING_UNITS.map((u, i) => (
+        <section key={u.title} aria-label={`Unit ${UNITS.length + i + 1}: ${u.title}, coming soon`} className="flex items-center gap-4 rounded-3xl border-2 border-dashed border-line-strong bg-surface/70 p-4">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-line text-line-strong">
+            <LockIcon />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl leading-tight font-black text-ink-soft">
+              Unit {UNITS.length + i + 1}: {u.title}
+            </h2>
+            <p className="text-sm leading-snug font-semibold text-ink-soft">{u.summary}</p>
+          </div>
+          <span className="shrink-0 rounded-xl bg-line px-2.5 py-1 text-sm font-extrabold text-ink-soft">Coming soon</span>
+        </section>
       ))}
       <div className="flex flex-col items-center gap-2 text-center">
         <Mascot mood="cheer" size={72} />
@@ -63,7 +78,7 @@ function UnitSection({ unit, index, isDone, currentId }: { unit: Unit; index: nu
         </span>
       </div>
 
-      <div className="relative mx-auto mt-8" style={{ width: WIDTH, height }}>
+      <div className="relative mx-auto mt-16" style={{ width: WIDTH, height }}>
         <svg className="absolute inset-0" width={WIDTH} height={height} aria-hidden="true">
           {points.slice(1).map((p, i) => (
             <path
