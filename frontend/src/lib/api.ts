@@ -1,5 +1,3 @@
-// Typed client for the AccentTrainer API. Keep in sync with CLAUDE.md "API contract".
-
 export type L1 = "arabic" | "mandarin" | "hindi" | "korean" | "spanish" | "vietnamese";
 
 export type PhonemeStatus = "ok" | "close" | "wrong" | "missing" | "extra";
