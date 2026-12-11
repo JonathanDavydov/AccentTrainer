@@ -1,15 +1,11 @@
-// Tip text and minimal-pair drills, keyed by the tip_id the backend sends.
-// The backend only sends the id; all the words live here (see CLAUDE.md).
+// Keyed by the tip_id the backend sends (backend/scoring.py).
 
 export interface Tip {
-  /** The sound being trained, in IPA. */
   sound: string;
   title: string;
-  /** Why Spanish speakers make this swap. */
   why: string;
-  /** How to make the sound. */
   how: string;
-  /** Minimal pairs: [what it turns into, what we want]. */
+  /** [what it turns into, what we want] */
   pairs: [string, string][];
 }
 

@@ -22,7 +22,7 @@ The frontend and the backend depend only on the **API contract** below. The fron
 3. **Score calibration.** Use speechocean762 (on Hugging Face), which has human pronunciation scores per phoneme. Choose the score thresholds that separate `ok` / `close` / `wrong` so our labels agree with human raters, and report the correlation.
 4. **Evaluation report.** Compare the base model to the fine-tuned one on Spanish speakers: phoneme error rate, plus precision, recall and F1 for detecting mispronunciations. Make charts for the final presentation.
 
-Notes: L2-ARCTIC labels use ARPAbet (`DH`, `IH`), while the model uses IPA (`ð`, `ɪ`). Share a single ARPAbet→IPA mapping in `ml/phonemes.py` (not created yet; whoever needs it first writes it). Use notebooks or scripts in `ml/analysis/`, and never commit the dataset itself (`data/` and `datasets/` are gitignored).
+Notes: L2-ARCTIC labels use ARPAbet (`DH`, `IH`), while the model uses IPA (`ð`, `ɪ`). Use the shared ARPAbet→IPA mapping in `ml/phonemes.py`. Use notebooks or scripts in `ml/analysis/`, and never commit the dataset itself (`data/` and `datasets/` are gitignored).
 
 ## How the AI works (short version)
 
@@ -37,8 +37,7 @@ Notes: L2-ARCTIC labels use ARPAbet (`DH`, `IH`), while the model uses IPA (`ð`
 frontend/  Next.js website (App Router, TypeScript, Tailwind). Typed API client: frontend/src/lib/api.ts.
 backend/   FastAPI server. POST /analyze runs the real model pipeline.
 ml/        Model experiments, training and evaluation (Python).
-contract/  analyze.example.json is an example API response for building the UI.
-mockup/    mockup/index.html is the original HTML prototype, a design reference only (not the product).
+contract/  analyze.example.json is an example API response (also the backend's mock response).
 ```
 
 `docs/`, `data/`, `datasets/`, `models/` and audio files are gitignored and are not in the repo.
@@ -108,11 +107,12 @@ Stack: Next.js 16 (App Router) + React 19 + TypeScript + Tailwind 4. The app is 
 cd frontend && npm install && npm run dev   # http://localhost:3000
 ```
 
-This Next.js version is newer than most training data. Read `frontend/AGENTS.md` and the docs in `frontend/node_modules/next/dist/docs/` before writing code.
+This Next.js version is newer than most training data. Read the docs in `frontend/node_modules/next/dist/docs/` before writing code.
+
+The website uses the real backend by default. `NEXT_PUBLIC_USE_MOCK_ANALYZE=true` in `frontend/.env.local` fakes results for UI work without the backend.
 
 Guidelines:
 - Call the backend through `analyze()` in `frontend/src/lib/api.ts`, which already has the contract types. The base URL comes from `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
-- Until the backend is ready, either call the mock API or import `contract/analyze.example.json` directly.
 - Record audio with `navigator.mediaDevices.getUserMedia` + `MediaRecorder` and send the blob as-is. The backend handles format conversion.
 - Microphone access needs HTTPS or localhost.
 - Course content lives in `frontend/src/lib/course.ts`: 7 units (one per sound: th, short i, sh, v, z, j, s-clusters), each with 5 lessons (Meet the sound, Words, Pairs, Sentences, Unit review) built from intro, listen ("which word do you hear?") and say exercises. L1 is Spanish, so there's no picker.

@@ -1,5 +1,5 @@
 // [brackets] mark the letters that spell the unit's sound. Every bracket must match one
-// target sound in the backend's espeak output for that word (checked by a script).
+// target sound in the backend's espeak output for that word.
 
 export type Exercise =
   | { kind: "intro" }
