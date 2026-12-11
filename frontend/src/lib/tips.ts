@@ -33,7 +33,7 @@ export const TIPS: Record<string, Tip> = {
     title: 'The short "i" in "ship"',
     why: 'Spanish has one "i" sound, close to English "ee". So "ship" and "sheep" sound the same.',
     how: 'Keep it short and relaxed. Drop your jaw a little and don\'t stretch your lips into a smile. Just a quick "ih".',
-    pairs: [["sheep", "ship"], ["leave", "live"], ["seat", "sit"]],
+    pairs: [["sheep", "ship"], ["feel", "fill"], ["seat", "sit"]],
   },
   sh_vs_ch: {
     sound: "ʃ",

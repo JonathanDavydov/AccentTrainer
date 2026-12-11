@@ -31,6 +31,12 @@ const NAMES: Record<string, { letters: string; example?: string }> = {
   ɑː: { letters: "a", example: "father" },
   ʌ: { letters: "u", example: "cup" },
   ə: { letters: "uh" },
+  // Vowel + r: the model and the backend treat these as one sound.
+  ɛɹ: { letters: "air", example: "share" },
+  ɑːɹ: { letters: "ar", example: "star" },
+  ɪɹ: { letters: "eer", example: "here" },
+  ɔːɹ: { letters: "or", example: "more" },
+  ʊɹ: { letters: "oor", example: "tour" },
 };
 
 /** Letters only, e.g. "th". Falls back to the symbol for anything unmapped. */

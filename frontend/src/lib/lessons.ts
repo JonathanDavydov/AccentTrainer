@@ -37,10 +37,10 @@ export const LESSONS: Lesson[] = [
     id: "short-i",
     title: "Ship, not sheep",
     sounds: ["ɪ"],
-    summary: '"ship" sounds like "sheep", "live" like "leave"',
+    summary: '"ship" sounds like "sheep", "fill" like "feel"',
     items: [
       { text: "sit", phonemes: [["s", "ɪ", "t"]], letters: [["s", "i", "t"]] },
-      { text: "live", phonemes: [["l", "ɪ", "v"]], letters: [["l", "i", "ve"]] },
+      { text: "fill", phonemes: [["f", "ɪ", "l"]], letters: [["f", "i", "ll"]] }, // not "live": the backend reads it as "live music"
       { text: "fish", phonemes: [["f", "ɪ", "ʃ"]], letters: [["f", "i", "sh"]] },
       { text: "big", phonemes: [["b", "ɪ", "ɡ"]], letters: [["b", "i", "g"]] },
     ],
@@ -51,7 +51,7 @@ export const LESSONS: Lesson[] = [
     sounds: ["ʃ"],
     summary: '"share" becomes "chair", "shop" becomes "chop"',
     items: [
-      { text: "share", phonemes: [["ʃ", "ɛ", "ɹ"]], letters: [["sh", "a", "re"]] },
+      { text: "share", phonemes: [["ʃ", "ɛɹ"]], letters: [["sh", "are"]] }, // the backend treats "are" as one sound
       { text: "shoe", phonemes: [["ʃ", "uː"]], letters: [["sh", "oe"]] },
       { text: "shop", phonemes: [["ʃ", "ɑː", "p"]], letters: [["sh", "o", "p"]] },
       { text: "wash", phonemes: [["w", "ɑː", "ʃ"]], letters: [["w", "a", "sh"]] },
@@ -101,7 +101,7 @@ export const LESSONS: Lesson[] = [
     items: [
       { text: "school", phonemes: [["s", "k", "uː", "l"]], letters: [["s", "ch", "oo", "l"]] },
       { text: "speak", phonemes: [["s", "p", "iː", "k"]], letters: [["s", "p", "ea", "k"]] },
-      { text: "star", phonemes: [["s", "t", "ɑː", "ɹ"]], letters: [["s", "t", "a", "r"]] },
+      { text: "star", phonemes: [["s", "t", "ɑːɹ"]], letters: [["s", "t", "ar"]] }, // the backend treats "ar" as one sound
       { text: "Spain", phonemes: [["s", "p", "eɪ", "n"]], letters: [["S", "p", "ai", "n"]] },
     ],
   },
