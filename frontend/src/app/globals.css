@@ -127,11 +127,61 @@ body {
   z-index: -1;
 }
 
+@keyframes drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(100vw + 360px)); }
+}
+.cloud-drift {
+  animation: drift 90s linear infinite;
+}
+.cloud-slow {
+  animation-duration: 130s;
+  animation-delay: -40s;
+}
+.cloud-slower {
+  animation-duration: 170s;
+  animation-delay: -110s;
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+.mascot-bob {
+  animation: bob 2.6s ease-in-out infinite;
+}
+
+@keyframes halo {
+  from { transform: scale(1); opacity: 0.45; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+.node-halo::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  background: var(--face);
+  animation: halo 1.8s ease-out infinite;
+  z-index: -1;
+}
+
+@keyframes pop-in {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.pop-in {
+  animation: pop-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet-up,
   .letter-pop,
   .start-bubble,
-  .mic-ring::before {
+  .mic-ring::before,
+  .cloud-drift,
+  .mascot-bob,
+  .node-halo::before,
+  .pop-in {
     animation: none;
   }
   .btn-3d,

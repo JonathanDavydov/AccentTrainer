@@ -72,6 +72,41 @@ export const BoltIcon = ({ className = "size-6" }: P) => (
   </svg>
 );
 
+export const SparkleIcon = ({ className = "size-8" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z" fill="currentColor" />
+    <path d="M19 3v3M17.5 4.5h3" />
+  </svg>
+);
+
+export const HeadphonesIcon = ({ className = "size-8" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor" />
+    <rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor" />
+  </svg>
+);
+
+export const ChatIcon = ({ className = "size-8" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M4 5h16v11H9l-5 4V5Z" fill="currentColor" />
+  </svg>
+);
+
+export const TrophyIcon = ({ className = "size-8" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="currentColor" />
+    <path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8" />
+  </svg>
+);
+
+export const LockIcon = ({ className = "size-7" }: P) => (
+  <svg {...base} className={className}>
+    <rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+
 export const BulbIcon = ({ className = "size-6" }: P) => (
   <svg {...base} className={className}>
     <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z" />

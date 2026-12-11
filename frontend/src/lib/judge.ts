@@ -1,5 +1,5 @@
 import type { AnalyzeResponse, PhonemeResult, PhonemeStatus } from "./api";
-import { isTargetPosition, type Lesson, type LessonItem } from "./lessons";
+import { segmentWords, type Unit } from "./course";
 
 export type Verdict = "ok" | "close" | "wrong" | "unclear";
 export type Mark = PhonemeStatus | "idle";
@@ -8,32 +8,33 @@ export interface Judgement {
   verdict: Verdict;
   passed: boolean;
   focus: PhonemeResult | null;
-  /** Per word, per letter group: the status shown on the word. Only lesson sounds get one. */
+  /** Per word, per segment. Only target segments get a status. */
   marks: Mark[][];
 }
 
 const UNCLEAR_MISSING_SHARE = 0.5;
 const FALLBACK_PASS = 0.7;
 const BAD: PhonemeStatus[] = ["wrong", "missing", "extra"];
+const RANK: Record<Mark, number> = { idle: 0, ok: 1, close: 2, wrong: 3, missing: 3, extra: 3 };
 
-function targetsOf(result: AnalyzeResponse, lesson: Lesson): PhonemeResult[] {
+function targetsOf(result: AnalyzeResponse, unit: Unit): PhonemeResult[] {
   return result.phonemes.filter((p, i) => {
-    if (p.tip_id && lesson.tipIds.includes(p.tip_id)) return true;
-    if (p.expected === null || !lesson.sounds.includes(p.expected)) return false;
-    if (lesson.id !== "s-cluster") return true;
-    const firstInWord = result.phonemes.find((q) => q.word_index === p.word_index && q.status !== "extra");
-    return firstInWord === result.phonemes[i];
+    if (p.tip_id && unit.tipIds.includes(p.tip_id)) return true;
+    if (p.expected === null || !unit.sounds.includes(p.expected)) return false;
+    if (unit.id !== "s-cluster") return true;
+    const first = result.phonemes.find((q) => q.word_index === p.word_index && q.status !== "extra");
+    return first === result.phonemes[i];
   });
 }
 
-export function judge(result: AnalyzeResponse, lesson: Lesson, item: LessonItem): Judgement {
-  const targets = targetsOf(result, lesson);
-  const missed = (p: PhonemeResult) => BAD.includes(p.status) || (lesson.strict && p.status === "close");
+export function judge(result: AnalyzeResponse, unit: Unit, text: string): Judgement {
+  const targets = targetsOf(result, unit);
+  const missed = (p: PhonemeResult) => BAD.includes(p.status) || (!!unit.strict && p.status === "close");
+  const expectedCount = result.phonemes.filter((p) => p.expected !== null).length;
+  const missingCount = result.phonemes.filter((p) => p.status === "missing").length;
 
   let verdict: Verdict;
   let focus: PhonemeResult | null = null;
-  const expectedCount = result.phonemes.filter((p) => p.expected !== null).length;
-  const missingCount = result.phonemes.filter((p) => p.status === "missing").length;
   if (expectedCount === 0 || missingCount / expectedCount >= UNCLEAR_MISSING_SHARE) {
     verdict = "unclear";
   } else if (targets.length === 0) {
@@ -47,22 +48,23 @@ export function judge(result: AnalyzeResponse, lesson: Lesson, item: LessonItem)
     verdict = "ok";
   }
 
-  const marks = marksFor(result, lesson, item, verdict, targets);
-  return { verdict, passed: verdict === "ok" || verdict === "close", focus, marks };
-}
-
-function marksFor(result: AnalyzeResponse, lesson: Lesson, item: LessonItem, verdict: Verdict, targets: PhonemeResult[]): Mark[][] {
   const fallback: Mark = verdict === "ok" ? "ok" : verdict === "close" ? "close" : "wrong";
-  return item.phonemes.map((word, wi) => {
-    const inWord = result.phonemes.filter((p) => p.word_index === wi);
+  const norm = (s: PhonemeStatus): Mark => (unit.strict && s === "close" ? "wrong" : s);
+  const marks = segmentWords(text).map((segs, wi) => {
+    const inWord = targets.filter((p) => p.word_index === wi);
+    const extraBad = inWord.some((p) => p.status === "extra");
     const aligned = inWord.filter((p) => p.status !== "extra");
-    const extraHere = inWord.some((p) => p.status === "extra" && targets.includes(p));
-    return word.map((_, pi) => {
-      if (!isTargetPosition(lesson, word, pi)) return "idle";
-      if (extraHere) return "wrong";
-      const p = aligned.length === word.length ? aligned[pi] : null;
-      if (!p) return fallback;
-      return lesson.strict && p.status === "close" ? "wrong" : p.status;
+    const nTargets = segs.filter((s) => s.target).length;
+    const worst = aligned.reduce<Mark>((m, p) => (RANK[norm(p.status)] > RANK[m] ? norm(p.status) : m), "idle");
+    let k = 0;
+    return segs.map((seg): Mark => {
+      if (!seg.target) return "idle";
+      const p = aligned[k++];
+      if (extraBad) return "wrong";
+      if (aligned.length === nTargets && p) return norm(p.status);
+      return worst === "idle" ? fallback : worst;
     });
   });
+
+  return { verdict, passed: verdict === "ok" || verdict === "close", focus, marks };
 }

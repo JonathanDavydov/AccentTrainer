@@ -115,10 +115,11 @@ Guidelines:
 - Until the backend is ready, either call the mock API or import `contract/analyze.example.json` directly.
 - Record audio with `navigator.mediaDevices.getUserMedia` + `MediaRecorder` and send the blob as-is. The backend handles format conversion.
 - Microphone access needs HTTPS or localhost.
-- Use `mockup/index.html` as the UI and flow reference: lesson → record → per-sound feedback → drills. L1 defaults to Spanish, so there's no picker for now.
-- Planned lessons for Spanish speakers, by sound: /ð/ and /θ/ ("this", "think"), /ɪ/ vs /iː/ ("ship"/"sheep"), /ʃ/ vs /tʃ/ ("share"/"chair"), /v/ vs /b/ ("vote"/"boat"), /z/ vs /s/ ("zoo"/"sue"), /dʒ/ vs /j/ ("jet"/"yet"), and the extra "e" before s-clusters ("school" → "eschool").
-- Planned features: minimal-pair drills, XP and streaks, a "your weakest sounds" practice mode, and reference audio (browser `speechSynthesis` for now).
-- Suggested result colors: ok = green, close = yellow, wrong / missing / extra = red. Show `heard` next to `expected` for errors (e.g. "/ð/ → /d/").
+- Course content lives in `frontend/src/lib/course.ts`: 7 units (one per sound: th, short i, sh, v, z, j, s-clusters), each with 5 lessons (Meet the sound, Words, Pairs, Sentences, Unit review) built from intro, listen ("which word do you hear?") and say exercises. L1 is Spanish, so there's no picker.
+- In say texts, `[brackets]` mark the letters of the unit's sound (`mo[th]er`). Each bracket must match one target sound in the backend's espeak output for that word; re-check all texts against the backend tokenizer after editing content.
+- Grading is per unit sound, not overall score (`frontend/src/lib/judge.ts`): slips on other sounds are ignored, and in the short-i unit "close" counts as a miss.
+- Progress, XP and streaks are saved in localStorage (`frontend/src/lib/progress.ts`) until there are accounts.
+- Result colors: ok = green, close = yellow, wrong / missing / extra = red. Learners never see IPA (`soundNames.ts` turns symbols into letters).
 - Store tip text, diagrams and drills on the frontend, keyed by `tip_id`. The backend only sends the id.
 - Do not modify `backend/` or the modeling code in `ml/` without checking with Juan.
 
