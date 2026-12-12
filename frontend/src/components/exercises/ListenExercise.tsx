@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Unit } from "@/lib/course";
 import { playSfx } from "@/lib/sfx";
 import { speak } from "@/lib/speech";
-import { FeedbackSheet } from "../FeedbackSheet";
-import { SlowIcon, SpeakerIcon } from "../Icons";
+import { EarIcon, SlowIcon } from "../Icons";
+import { ProgressBar } from "../ProgressBar";
 
 interface Props {
-  unit: Unit;
   options: [string, string];
   answer: 0 | 1;
+  index: number;
+  total: number;
   onDone: (xp: number, firstTry: boolean) => void;
 }
 
-export function ListenExercise({ unit, options, answer, onDone }: Props) {
+export function ListenExercise({ options, answer, index, total, onDone }: Props) {
   const [picked, setPicked] = useState<number | null>(null);
   const word = options[answer];
   const correct = picked === answer;
@@ -31,38 +31,26 @@ export function ListenExercise({ unit, options, answer, onDone }: Props) {
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-8">
-      <h1 className="text-2xl font-black">Which word do you hear?</h1>
-      <div className="flex gap-3">
-        <button
-          onClick={() => speak(word)}
-          className="btn-3d grid size-24 place-items-center rounded-3xl text-white"
-          style={{ "--face": unit.color, "--edge": unit.edge } as React.CSSProperties}
-          aria-label="Play the word again"
-        >
-          <SpeakerIcon className="size-11" />
+    <section className="flex flex-col">
+      <h1 className="text-center font-display text-3xl font-bold tracking-tight">Which word do you hear?</h1>
+      <div className="mt-8 flex items-center justify-center gap-2">
+        <button onClick={() => speak(word)} aria-label="Play the word again" className="grid size-20 place-items-center rounded-full bg-brand text-brand-ink hover:opacity-90">
+          <EarIcon className="size-10" />
         </button>
-        <button onClick={() => speak(word, 0.45)} className="btn-ghost grid size-16 place-items-center self-end rounded-2xl text-brand" aria-label="Play it slowly">
+        <button onClick={() => speak(word, 0.45)} aria-label="Play it slowly" title="Play it slowly" className="grid size-12 place-items-center rounded-full text-ink-soft hover:text-ink">
           <SlowIcon />
         </button>
       </div>
 
-      <div className="grid w-full grid-cols-2 gap-4">
+      <div className="mx-auto mt-10 grid w-full max-w-xl grid-cols-2 gap-4">
         {options.map((opt, i) => {
-          const state = picked === null ? "idle" : i === answer ? "right" : i === picked ? "wrong" : "idle";
+          const state = picked === null ? "" : i === answer ? "border-ok text-ok" : i === picked ? "border-bad text-bad" : "opacity-50";
           return (
             <button
               key={opt}
               onClick={() => pick(i)}
               disabled={picked !== null}
-              className="btn-ghost rounded-3xl py-8 text-3xl font-black disabled:cursor-default"
-              style={
-                state === "right"
-                  ? { borderColor: "var(--ok)", background: "var(--ok-bg)", color: "var(--ok-edge)" }
-                  : state === "wrong"
-                    ? { borderColor: "var(--bad)", background: "var(--bad-bg)", color: "var(--bad-edge)" }
-                    : undefined
-              }
+              className={`rounded-2xl border-[1.5px] border-line py-8 font-display text-4xl font-extrabold tracking-tight transition-colors enabled:hover:border-brand disabled:cursor-default ${state}`}
             >
               {opt}
             </button>
@@ -70,26 +58,29 @@ export function ListenExercise({ unit, options, answer, onDone }: Props) {
         })}
       </div>
 
-      {picked !== null && (
-        <FeedbackSheet
-          tone={correct ? "ok" : "wrong"}
-          title={correct ? "Nice ear!" : "Not quite"}
-          line={correct ? `That was “${word}”.` : `That was “${word}”, not “${options[picked]}”.`}
-          primaryLabel="Continue"
-          onPrimary={() => onDone(correct ? 5 : 0, correct)}
+      <div className="mt-[calc(1.5rem+0.25in)] flex min-h-20 flex-wrap items-center gap-5">
+        <p className="font-display text-xl font-bold" aria-live="polite">
+          {picked === null ? "" : correct ? `Right, that was "${word}".` : `That was "${word}", not "${options[picked]}".`}
+        </p>
+        {picked !== null && !correct && (
+          <span className="flex gap-2">
+            {options.map((o) => (
+              <button key={o} onClick={() => speak(o)} className="rounded-lg border-[1.5px] border-line px-3 py-1.5 font-bold hover:border-brand">
+                {o}
+              </button>
+            ))}
+          </span>
+        )}
+        <button
+          onClick={() => onDone(correct ? 5 : 0, correct)}
+          disabled={picked === null}
+          className="ml-auto rounded-xl bg-brand px-5 py-3 font-bold text-brand-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {!correct && (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface/70 p-3">
-              <span className="text-sm font-bold text-ink-soft">Compare them:</span>
-              {options.map((o) => (
-                <button key={o} onClick={() => speak(o)} className="btn-ghost rounded-xl px-3 py-1.5 font-extrabold">
-                  {o}
-                </button>
-              ))}
-            </div>
-          )}
-        </FeedbackSheet>
-      )}
-    </div>
+          Continue
+        </button>
+      </div>
+
+      <ProgressBar done={index + (picked !== null ? 1 : 0)} total={total} />
+    </section>
   );
 }
