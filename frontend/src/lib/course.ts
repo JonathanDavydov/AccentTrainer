@@ -22,9 +22,6 @@ export interface Unit {
   sounds: string[];
   tipIds: string[];
   strict?: boolean;
-  color: string;
-  edge: string;
-  tint: string;
   example: string;
   words: string[];
   pairs: [string, string][];
@@ -41,9 +38,6 @@ const CONTENT: UnitContent[] = [
     summary: "“this” becomes “dis”, “think” becomes “tink”",
     sounds: ["ð", "θ"],
     tipIds: ["th_voiced", "th_voiceless"],
-    color: "#7b5cff",
-    edge: "#5a3fd6",
-    tint: "#efeaff",
     example: "this",
     words: ["[th]is", "[th]ink", "mo[th]er", "[th]ree", "[th]ank", "ba[th]", "[th]ey", "wi[th]"],
     pairs: [["dare", "[th]ere"], ["tin", "[th]in"], ["tree", "[th]ree"], ["day", "[th]ey"]],
@@ -56,9 +50,6 @@ const CONTENT: UnitContent[] = [
     sounds: ["ɪ"],
     tipIds: ["short_i"],
     strict: true,
-    color: "#0f9d9a",
-    edge: "#0b7472",
-    tint: "#e2f6f5",
     example: "ship",
     words: ["s[i]t", "l[i]p", "f[i]sh", "b[i]g", "h[i]t", "m[i]lk", "k[i]d", "w[i]n"],
     pairs: [["seat", "s[i]t"], ["sheep", "sh[i]p"], ["heat", "h[i]t"], ["feet", "f[i]t"]],
@@ -70,9 +61,6 @@ const CONTENT: UnitContent[] = [
     summary: "“share” becomes “chair”, “shop” becomes “chop”",
     sounds: ["ʃ"],
     tipIds: ["sh_vs_ch"],
-    color: "#e8692a",
-    edge: "#b94d18",
-    tint: "#fdeee5",
     example: "share",
     words: ["[sh]are", "[sh]oe", "[sh]op", "wa[sh]", "[sh]ip", "fi[sh]", "[sh]eep", "pu[sh]"],
     pairs: [["chair", "[sh]are"], ["chop", "[sh]op"], ["watch", "wa[sh]"], ["cheap", "[sh]eep"]],
@@ -84,9 +72,6 @@ const CONTENT: UnitContent[] = [
     summary: "“vote” becomes “boat”, “very” becomes “berry”",
     sounds: ["v"],
     tipIds: ["v_vs_b"],
-    color: "#d9467a",
-    edge: "#ad2f5c",
-    tint: "#fce8ef",
     example: "vote",
     words: ["[v]ote", "[v]ery", "[v]an", "lo[v]e", "[v]est", "gi[v]e", "[v]oice", "ha[v]e"],
     pairs: [["boat", "[v]ote"], ["berry", "[v]ery"], ["ban", "[v]an"], ["best", "[v]est"]],
@@ -98,9 +83,6 @@ const CONTENT: UnitContent[] = [
     summary: "“zoo” becomes “sue”, “is” loses its buzz",
     sounds: ["z"],
     tipIds: ["z_vs_s"],
-    color: "#2f7de1",
-    edge: "#1f5fb3",
-    tint: "#e5effc",
     example: "zoo",
     words: ["[z]oo", "[z]ip", "i[s]", "ea[s]y", "[z]ero", "no[s]e", "bu[s]y", "ro[s]e"],
     pairs: [["sue", "[z]oo"], ["sip", "[z]ip"], ["ice", "eye[s]"], ["price", "pri[z]e"]],
@@ -112,9 +94,6 @@ const CONTENT: UnitContent[] = [
     summary: "“jet” becomes “yet”, “job” becomes “yob”",
     sounds: ["dʒ"],
     tipIds: ["j_vs_y"],
-    color: "#c99a06",
-    edge: "#9a7500",
-    tint: "#fbf3da",
     example: "jet",
     words: ["[j]et", "[j]ob", "[j]ust", "[j]am", "[j]oke", "a[g]e", "pa[g]e", "[j]uice"],
     pairs: [["yet", "[j]et"], ["yell", "[j]ell"], ["yam", "[j]am"], ["yolk", "[j]oke"]],
@@ -126,9 +105,6 @@ const CONTENT: UnitContent[] = [
     summary: "an extra “e” sneaks in: “eschool”, “espeak”",
     sounds: ["s"],
     tipIds: ["s_cluster_e"],
-    color: "#9b4dca",
-    edge: "#7834a3",
-    tint: "#f3e9fa",
     example: "school",
     words: ["[s]chool", "[s]peak", "[s]tar", "[S]pain", "[s]tudent", "[s]mile", "[s]now", "[s]port"],
     pairs: [["eschool", "[s]chool"], ["espeak", "[s]peak"], ["estar", "[s]tar"], ["Espain", "[S]pain"]],

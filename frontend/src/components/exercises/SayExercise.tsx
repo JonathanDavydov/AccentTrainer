@@ -1,45 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import type { PhonemeResult } from "@/lib/api";
+import { useCallback, useEffect, useState } from "react";
 import { analyzeAttempt } from "@/lib/analyzeAttempt";
 import { plain, segmentWords, type Unit } from "@/lib/course";
 import { judge, type Judgement } from "@/lib/judge";
 import { playSfx } from "@/lib/sfx";
-import { lessonLetters, soundLetters, soundName } from "@/lib/soundNames";
 import { speak } from "@/lib/speech";
-import { getTip } from "@/lib/tips";
 import { useRecorder } from "@/lib/useRecorder";
-import { FeedbackSheet } from "../FeedbackSheet";
-import { MicIcon, SlowIcon, SpeakerIcon, StopIcon } from "../Icons";
+import { Feedback } from "../Feedback";
+import { EarIcon, SlowIcon } from "../Icons";
+import { ProgressBar } from "../ProgressBar";
 import { Waveform } from "../Waveform";
 import { WordDisplay } from "../WordDisplay";
 
 const XP_FIRST_TRY = 10;
 const XP_LATER = 5;
 
-function missLine(p: PhonemeResult | null, unit: Unit): string {
-  const target = p?.expected ? soundLetters(p.expected) : lessonLetters(unit.sounds);
-  if (!p) return `Your “${target}” didn’t come through.`;
-  if (p.status === "extra") return `We heard an extra “${soundLetters(p.heard ?? "")}” before the “s”.`;
-  if (p.status === "missing") return `We didn’t hear the “${target}”.`;
-  return `We heard “${soundName(p.heard ?? "")}” instead of “${target}”.`;
-}
-
 interface Props {
   unit: Unit;
   text: string;
+  index: number;
+  total: number;
   onDone: (xp: number, firstTry: boolean) => void;
 }
 
-export function SayExercise({ unit, text, onDone }: Props) {
+export function SayExercise({ unit, text, index, total, onDone }: Props) {
   const [tries, setTries] = useState(0);
+  const [passedOn, setPassedOn] = useState<number | null>(null);
   const [phase, setPhase] = useState<"ready" | "analyzing" | "feedback">("ready");
   const [judgement, setJudgement] = useState<Judgement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const spoken = plain(text);
   const sentence = segmentWords(text).length > 1;
-  const letters = lessonLetters(unit.sounds);
 
   const submit = useCallback(
     async (audio: Blob) => {
@@ -52,143 +44,120 @@ export function SayExercise({ unit, text, onDone }: Props) {
         const j = judge(result, unit, text);
         setJudgement(j);
         setPhase("feedback");
+        if (j.passed) setPassedOn((p) => p ?? attempt);
         playSfx(j.passed ? "pass" : "miss");
       } catch {
-        setError("Couldn’t check your recording. Make sure the backend is running, then try again.");
+        setError("We couldn't check that recording. Is the backend running? Try again in a moment.");
         setPhase("ready");
       }
     },
     [tries, text, unit],
   );
 
-  const recorder = useRecorder(submit);
+  const recorder = useRecorder(submit, sentence ? 5000 : 2600);
   const recording = recorder.state === "recording";
+  const celebrate = phase === "feedback" && !!judgement?.passed;
+  const passed = passedOn !== null;
 
   function toggleMic() {
-    if (recording) recorder.stop();
-    else if (phase === "ready") void recorder.start();
+    if (recording) return recorder.stop();
+    if (phase === "analyzing") return;
+    setJudgement(null);
+    setPhase("ready");
+    void recorder.start();
   }
 
-  function primary() {
-    if (!judgement) return;
+  function next() {
     recorder.stopPlayback();
-    if (judgement.passed) {
-      onDone(tries === 1 ? XP_FIRST_TRY : XP_LATER, tries === 1);
-    } else {
-      setJudgement(null);
-      setPhase("ready");
-    }
+    onDone(passedOn === 1 ? XP_FIRST_TRY : passed ? XP_LATER : 0, passedOn === 1);
   }
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLElement && e.target.closest("button, a, input")) return;
-      if (e.code === "Space" && (phase === "ready" || recording)) {
+      if (e.target instanceof HTMLElement && e.target.closest("button, a, input, summary")) return;
+      if (e.code === "Space") {
         e.preventDefault();
         toggleMic();
-      } else if (e.key === "Enter" && phase === "feedback") {
-        primary();
+      } else if (e.key === "Enter" && passed && !recording && phase !== "analyzing") {
+        next();
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const passed = phase === "feedback" && !!judgement?.passed;
-  const status = recording ? "Listening… tap to stop" : phase === "analyzing" ? "Checking your sounds…" : phase === "ready" ? "Tap the mic and say it" : "";
-
-  let sheet = null;
-  if (phase === "feedback" && judgement) {
-    const { verdict, focus } = judgement;
-    const target = focus?.expected ? soundLetters(focus.expected) : letters;
-    const tip = verdict === "wrong" || verdict === "close" ? getTip(focus?.tip_id ?? null) : undefined;
-    const tone = verdict === "ok" ? "ok" : verdict === "close" ? "close" : "wrong";
-    const title = { ok: "Nice!", close: "Almost!", wrong: "Not quite", unclear: "We couldn’t catch that" }[verdict];
-    const line = {
-      ok: `That “${target}” came through clearly.`,
-      close: `Your “${target}” is close. Good enough to move on.`,
-      wrong: missLine(focus, unit),
-      unclear: `Say the whole ${sentence ? "sentence" : "word"}, a little louder and closer to the mic.`,
-    }[verdict];
-    sheet = (
-      <FeedbackSheet
-        tone={tone}
-        title={title}
-        line={line}
-        primaryLabel={judgement.passed ? "Continue" : "Try again"}
-        onPrimary={primary}
-        onPlay={recorder.audioUrl ? (recorder.playing ? recorder.stopPlayback : recorder.play) : undefined}
-        playing={recorder.playing}
-        onSkip={!judgement.passed && tries >= 3 ? () => onDone(0, false) : undefined}
-      >
-        {tip && (
-          <div className="rounded-2xl bg-surface/70 p-4">
-            <p className="leading-snug">{tip.how}</p>
-            {verdict === "wrong" && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="text-sm font-bold text-ink-soft">Hear the difference:</span>
-                {tip.pairs.map(([no, yes]) => (
-                  <span key={yes} className="flex overflow-hidden rounded-xl border-2 border-line-strong bg-surface text-sm font-extrabold">
-                    <button onClick={() => speak(no)} className="px-3 py-1.5 text-ink-soft line-through decoration-2">
-                      {no}
-                    </button>
-                    <button onClick={() => speak(yes)} className="border-l-2 border-line-strong px-3 py-1.5 text-ok-edge">
-                      {yes}
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </FeedbackSheet>
-    );
-  }
-
   return (
-    <div className={`flex w-full flex-col items-center gap-7 ${phase === "feedback" ? "pb-64" : ""}`}>
-      <h1 className="text-xl font-extrabold text-ink-soft">
-        Say this {sentence ? "sentence" : "word"}, watching the <span style={{ color: unit.color }}>“{letters}”</span>
-      </h1>
+    <section className="flex flex-col">
+      <p className="mb-8 text-center text-ink-soft">Say this {sentence ? "sentence" : "word"}</p>
+      <div className="flex justify-center">
+        <div className="relative flex items-center">
+          <WordDisplay key={`${index}-${tries}`} text={text} marks={phase === "feedback" ? (judgement?.marks ?? null) : null} celebrate={celebrate} />
+          <div className="absolute top-1/2 left-full ml-1 flex -translate-y-1/2 items-center">
+            <button
+              onClick={() => speak(spoken)}
+              aria-label={`Hear how "${spoken}" should sound`}
+              title="Hear it"
+              className={`grid size-12 place-items-center rounded-full transition-colors duration-300 ${celebrate ? "text-ok" : "text-ink hover:text-ink-soft"}`}
+            >
+              <EarIcon className="size-10" />
+            </button>
+            <button onClick={() => speak(spoken, 0.45)} aria-label={`Hear "${spoken}" slowly`} title="Hear it slowly" className="grid size-10 place-items-center rounded-full text-ink-soft hover:text-ink">
+              <SlowIcon className="size-6" />
+            </button>
+          </div>
+        </div>
+      </div>
 
-      <WordDisplay unit={unit} text={text} marks={phase === "feedback" ? (judgement?.marks ?? null) : null} celebrate={passed} />
-
-      <div className="flex gap-3">
-        <button onClick={() => speak(spoken)} className="btn-ghost grid size-14 place-items-center rounded-2xl text-brand" aria-label={`Hear “${spoken}”`} title="Hear it">
-          <SpeakerIcon />
-        </button>
-        <button onClick={() => speak(spoken, 0.45)} className="btn-ghost grid size-14 place-items-center rounded-2xl text-brand" aria-label={`Hear “${spoken}” slowly`} title="Hear it slowly">
-          <SlowIcon />
+      <div className="relative mx-[1in] mt-[calc(2.5rem+0.25in)]">
+        <Waveform levels={recorder.levels} active={recording || recorder.playing} lit={recorder.lit} />
+        <button
+          onClick={recorder.playing ? recorder.stopPlayback : recorder.play}
+          disabled={!recorder.audioUrl || recording}
+          aria-label={recorder.playing ? "Stop playing your attempt" : "Play your attempt"}
+          title={recorder.playing ? "Stop playing" : "Play your attempt"}
+          className={`absolute top-1/2 left-full ml-2 grid size-12 -translate-y-1/2 place-items-center rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${
+            recorder.playing ? "text-brand" : "text-ink-soft hover:text-ink"
+          }`}
+        >
+          <EarIcon className="size-10" />
         </button>
       </div>
 
-      <div className="w-full max-w-sm">
-        <Waveform levels={recorder.levels} recording={recording} playProgress={recorder.playProgress} color={unit.color} />
-      </div>
-
-      <div className="flex flex-col items-center gap-3">
+      <div className="mt-[calc(1.5rem+0.25in)] flex min-h-20 flex-wrap items-center gap-5">
         <button
           onClick={toggleMic}
-          disabled={phase !== "ready" && !recording}
+          disabled={phase === "analyzing"}
           aria-label={recording ? "Stop recording" : "Start recording"}
-          className={`btn-3d relative isolate grid size-24 place-items-center rounded-full text-white ${recording ? "mic-ring" : ""}`}
-          style={
-            (recording
-              ? { "--face": "var(--bad)", "--edge": "var(--bad-edge)" }
-              : phase === "ready"
-                ? { "--face": unit.color, "--edge": unit.edge }
-                : {}) as CSSProperties
-          }
+          className={`relative grid size-20 place-items-center rounded-full text-brand-ink disabled:opacity-40 ${recording ? "mic-pulse bg-bad" : "bg-brand"}`}
         >
-          {recording ? <StopIcon /> : <MicIcon />}
+          <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {recording ? <rect x="7" y="7" width="10" height="10" rx="1.5" /> : <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v4" /></>}
+          </svg>
         </button>
-        <p className="min-h-6 font-bold text-ink-soft" aria-live="polite">
-          {status}
+        <p className="text-ink-soft" aria-live="polite">
+          {phase === "analyzing" ? "Listening back to your sounds…" : recording ? "Listening… tap again when you're done." : null}
         </p>
-        {(error || recorder.error) && <p className="max-w-sm text-center font-bold text-bad">{error ?? recorder.error}</p>}
+        <span className="ml-auto flex items-center gap-4">
+          {!passed && tries >= 3 && !recording && phase !== "analyzing" && (
+            <button onClick={next} className="font-bold text-ink-soft hover:text-ink hover:underline">
+              Skip
+            </button>
+          )}
+          <button
+            onClick={next}
+            disabled={!passed || recording || phase === "analyzing"}
+            className="rounded-xl bg-brand px-5 py-3 font-bold text-brand-ink transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Continue
+          </button>
+        </span>
       </div>
 
-      {sheet}
-    </div>
+      {(error || recorder.error) && <p className="mt-4 font-bold text-bad">{error ?? recorder.error}</p>}
+
+      <ProgressBar done={index + (passed ? 1 : 0)} total={total} />
+
+      {phase === "feedback" && judgement && <Feedback judgement={judgement} unit={unit} sentence={sentence} />}
+    </section>
   );
 }
