@@ -1,53 +1,53 @@
-import type { CSSProperties } from "react";
-import type { Unit } from "@/lib/course";
+import { plain, type Unit } from "@/lib/course";
 import { lessonLetters } from "@/lib/soundNames";
 import { speak } from "@/lib/speech";
 import { getTip } from "@/lib/tips";
-import { SlowIcon, SpeakerIcon } from "../Icons";
-import { Mascot } from "../Mascot";
+import { EarIcon, SlowIcon } from "../Icons";
+import { ProgressBar } from "../ProgressBar";
 import { WordDisplay } from "../WordDisplay";
 
-export function IntroCard({ unit, onDone }: { unit: Unit; onDone: () => void }) {
+export function IntroCard({ unit, index, total, onDone }: { unit: Unit; index: number; total: number; onDone: () => void }) {
   const tips = unit.tipIds.map(getTip).filter((t) => t !== undefined);
   const example = unit.words[0];
+  const spoken = plain(example);
   return (
-    <div className="flex w-full flex-col items-center gap-6">
-      <div className="flex items-end gap-3 self-start">
-        <Mascot mood="cheer" size={72} className="mascot-bob shrink-0" />
-        <div className="mb-4 rounded-2xl border-2 border-line-strong bg-surface px-4 py-2 font-bold shadow-[0_3px_0_var(--line-strong)]">
-          New sound! Let’s meet the “{lessonLetters(unit.sounds)}”.
+    <section className="flex flex-col">
+      <p className="text-center text-ink-soft">New sound</p>
+      <h1 className="mt-1 text-center font-display text-4xl font-extrabold tracking-tight">
+        Meet the <span className="word-highlight">“{lessonLetters(unit.sounds)}”</span>
+      </h1>
+
+      <div className="mt-10 flex justify-center">
+        <div className="relative flex items-center">
+          <WordDisplay text={example} />
+          <div className="absolute top-1/2 left-full ml-1 flex -translate-y-1/2 items-center">
+            <button onClick={() => speak(spoken)} aria-label={`Hear "${spoken}"`} className="grid size-12 place-items-center rounded-full text-ink hover:text-ink-soft">
+              <EarIcon className="size-10" />
+            </button>
+            <button onClick={() => speak(spoken, 0.45)} aria-label={`Hear "${spoken}" slowly`} className="grid size-10 place-items-center rounded-full text-ink-soft hover:text-ink">
+              <SlowIcon className="size-6" />
+            </button>
+          </div>
         </div>
       </div>
 
-      <WordDisplay unit={unit} text={example} />
-      <div className="flex gap-3">
-        <button onClick={() => speak(example.replace(/[[\]]/g, ""))} className="btn-ghost grid size-14 place-items-center rounded-2xl text-brand" aria-label="Hear the example">
-          <SpeakerIcon />
-        </button>
-        <button onClick={() => speak(example.replace(/[[\]]/g, ""), 0.45)} className="btn-ghost grid size-14 place-items-center rounded-2xl text-brand" aria-label="Hear the example slowly">
-          <SlowIcon />
-        </button>
-      </div>
-
-      <div className="flex w-full flex-col gap-3">
+      <div className="mx-auto mt-12 grid w-full max-w-3xl gap-8 sm:grid-cols-2">
         {tips.map((tip) => (
-          <section key={tip.title} className="rounded-2xl border-2 bg-surface p-4" style={{ borderColor: unit.color }}>
-            <h2 className="text-lg font-black" style={{ color: unit.edge }}>
-              {tip.title}
-            </h2>
-            <p className="mt-1 leading-snug">{tip.how}</p>
-            <p className="mt-2 text-sm leading-snug text-ink-soft">{tip.why}</p>
-          </section>
+          <div key={tip.title}>
+            <h2 className="font-display text-xl font-bold">{tip.title}</h2>
+            <p className="mt-2 text-ink-soft">{tip.why}</p>
+            <p className="mt-3 border-l-4 border-highlight pl-3.5">{tip.how}</p>
+          </div>
         ))}
       </div>
 
-      <button
-        onClick={onDone}
-        className="btn-3d w-full rounded-2xl py-4 text-lg font-black text-white"
-        style={{ "--face": unit.color, "--edge": unit.edge } as CSSProperties}
-      >
-        Got it, let’s practice
-      </button>
-    </div>
+      <div className="mt-[calc(1.5rem+0.25in)] flex min-h-20 items-center">
+        <button onClick={onDone} className="ml-auto rounded-xl bg-brand px-5 py-3 font-bold text-brand-ink hover:opacity-90">
+          Continue
+        </button>
+      </div>
+
+      <ProgressBar done={index} total={total} />
+    </section>
   );
 }
