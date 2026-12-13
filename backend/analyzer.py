@@ -13,6 +13,7 @@ import torch  # noqa: E402
 from transformers import AutoModelForCTC, AutoProcessor  # noqa: E402
 
 from align import align  # noqa: E402
+from gop import goodness  # noqa: E402
 from scoring import build_response  # noqa: E402
 
 MODEL_ID = os.getenv("ACCENT_MODEL", "facebook/wav2vec2-xlsr-53-espeak-cv-ft")
@@ -105,12 +106,17 @@ class Analyzer:
         audio = decode_audio(audio_bytes)
         heard, spans, probs = self.heard_phonemes(audio)
 
+        tokens = [self.vocab.get(p) for p, _ in expected]
+        fa = goodness(np.log(probs + 1e-12), tokens, self.blank_id) if None not in tokens else [None] * len(tokens)
+
         ops = align([p for p, _ in expected], heard)
         for op in ops:
+            if op["status"] == "extra":
+                op["score"] = None
+                continue
+            op["fa_prob"], op["gop"] = fa[op["e_idx"]] or (None, None)
             if op["status"] == "missing":
                 op["score"] = 0.0
-            elif op["status"] == "extra":
-                op["score"] = None
             else:
                 op["score"] = self.confidence(op["expected"], spans[op["h_idx"]], probs)
 
