@@ -97,7 +97,7 @@ The API runs at `http://localhost:8000` (interactive docs at `/docs`). CORS alre
 
 `/analyze` runs the real model by default. `ACCENT_MOCK=1 uvicorn main:app` skips loading the model and returns `contract/analyze.example.json` for every request.
 
-Backend files: `main.py` (API, validation), `analyzer.py` (ffmpeg → model → expected phonemes → align), `align.py` (weighted edit distance), `scoring.py` (statuses, close vs. wrong, scores, tip_ids; thresholds still to be calibrated).
+Backend files: `main.py` (API, validation), `analyzer.py` (ffmpeg → model → expected phonemes → align), `align.py` (weighted edit distance), `gop.py` (forced-alignment re-check of flagged sounds), `scoring.py` (statuses, close vs. wrong, scores, tip_ids; cut-offs calibrated on speechocean762).
 
 ## Frontend
 

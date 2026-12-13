@@ -1,9 +1,28 @@
 from align import is_vowel
 
-# TODO: calibrate against speechocean762
-CLOSE_SCORE = 0.25
+# Cut-offs on forced-alignment goodness (gop), calibrated against speechocean762 teacher scores
+# in ml/analysis/calibration.ipynb.
+GOP_MISSING_OK = -3.0
+GOP_SWAP_OK = -1.0
+GOP_SWAP_WRONG = -6.0
+CLOSE_SCORE = 0.25  # only used when forced alignment fails
 CREDIT = {"ok": 1.0, "close": 0.6, "wrong": 0.0, "missing": 0.0}
 EXTRA_PENALTY = 0.5
+
+# Same sound, written with a different symbol by the model (ml/analysis/spelling_list.csv, "keep").
+SPELLING_VARIANTS = {
+    ("iː", "i"), ("ə", "ʌ"), ("ə", "ɐ"), ("ɔː", "oː"), ("oʊ", "oː"), ("ə", "ɚ"), ("ɜː", "ɚ"),
+    ("ɔː", "ɔ"), ("ɑː", "a"), ("t", "ɾ"), ("ɔː", "ɑː"), ("ʊ", "u"), ("uː", "u"), ("oʊ", "o"),
+    ("eɪ", "e"), ("eɪ", "eː"), ("ə", "ɹ"), ("ɚ", "ɹ"), ("ɑː", "aː"), ("ɔː", "o"), ("iː", "i5"),
+    ("d", "ɾ"),
+}
+
+# Spanish-speaker mistakes the lessons teach. The general cut-offs would grade most of these
+# "close", which passes a lesson, so they stay wrong unless the model was torn.
+LESSON_MISTAKES = {
+    ("ð", "d"), ("ð", "z"), ("θ", "t"), ("θ", "s"), ("θ", "f"), ("ɪ", "i"), ("ɪ", "iː"),
+    ("ʃ", "tʃ"), ("v", "b"), ("v", "w"), ("z", "s"), ("dʒ", "j"), ("h", "x"), ("ʌ", "a"),
+}
 
 _NEAR_VOWELS = [
     ("ɪ", "i"), ("ɪ", "iː"), ("i", "iː"),
@@ -40,6 +59,18 @@ def _starts_s_cluster(expected: list[tuple[str, int]], e_idx: int) -> bool:
     return phone == "s" and first_of_word and nxt is not None and nxt[1] == word and not is_vowel(nxt[0])
 
 
+def grade_swap(expected: str, heard: str, gop: float | None, confidence: float | None) -> str:
+    if (expected, heard) in SPELLING_VARIANTS:
+        return "ok"
+    if gop is None:
+        return "close" if is_near_miss(expected, heard) or (confidence or 0) >= CLOSE_SCORE else "wrong"
+    if gop >= GOP_SWAP_OK:
+        return "ok"
+    if (expected, heard) in LESSON_MISTAKES:
+        return "close" if is_near_miss(expected, heard) else "wrong"
+    return "wrong" if gop < GOP_SWAP_WRONG else "close"
+
+
 def _score(items: list[dict], n_expected: int) -> float:
     if n_expected == 0:
         return 0.0
@@ -57,7 +88,8 @@ def build_response(
 ) -> dict:
     phonemes = []
     for k, op in enumerate(ops):
-        status, score = op["status"], op.get("score")
+        status, score, heard = op["status"], op.get("score"), op["heard"]
+        gop = op.get("gop")
         tip = None
 
         if status == "extra":
@@ -69,14 +101,18 @@ def build_response(
             score = None
         else:
             word_index = expected[op["e_idx"]][1]
-            if status == "wrong" and (is_near_miss(op["expected"], op["heard"]) or (score or 0) >= CLOSE_SCORE):
-                status = "close"
+            if status == "wrong":
+                status = grade_swap(op["expected"], heard, gop, score)
+                if status == "ok" and op.get("fa_prob") is not None:
+                    score = max(score or 0.0, op["fa_prob"])
+            elif status == "missing" and gop is not None and gop >= GOP_MISSING_OK:
+                status, heard, score = "ok", op["expected"], op.get("fa_prob")
             if status != "ok":
                 tip = TIP_BY_EXPECTED.get(op["expected"])
 
         phonemes.append({
             "expected": op["expected"],
-            "heard": op["heard"],
+            "heard": heard,
             "status": status,
             "score": None if score is None else round(float(score), 2),
             "word_index": word_index,
