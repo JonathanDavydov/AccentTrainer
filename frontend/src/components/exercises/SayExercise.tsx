@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { analyzeAttempt } from "@/lib/analyzeAttempt";
+import type { AnalyzeResponse } from "@/lib/api";
 import { plain, segmentWords, type Unit } from "@/lib/course";
 import { judge, type Judgement } from "@/lib/judge";
 import { playSfx } from "@/lib/sfx";
@@ -29,6 +30,7 @@ export function SayExercise({ unit, text, index, total, onDone }: Props) {
   const [passedOn, setPassedOn] = useState<number | null>(null);
   const [phase, setPhase] = useState<"ready" | "analyzing" | "feedback">("ready");
   const [judgement, setJudgement] = useState<Judgement | null>(null);
+  const [result, setResult] = useState<AnalyzeResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const spoken = plain(text);
   const sentence = segmentWords(text).length > 1;
@@ -43,6 +45,7 @@ export function SayExercise({ unit, text, index, total, onDone }: Props) {
         const result = await analyzeAttempt({ audio, text, unit, attempt, l1: "spanish" });
         const j = judge(result, unit, text);
         setJudgement(j);
+        setResult(result);
         setPhase("feedback");
         if (j.passed) setPassedOn((p) => p ?? attempt);
         playSfx(j.passed ? "pass" : "miss");
@@ -91,7 +94,13 @@ export function SayExercise({ unit, text, index, total, onDone }: Props) {
       <p className="mb-8 text-center text-ink-soft">Say this {sentence ? "sentence" : "word"}</p>
       <div className="flex justify-center">
         <div className="relative flex items-center">
-          <WordDisplay key={`${index}-${tries}`} text={text} marks={phase === "feedback" ? (judgement?.marks ?? null) : null} celebrate={celebrate} />
+          <WordDisplay
+            key={`${index}-${tries}`}
+            text={text}
+            marks={phase === "feedback" ? (judgement?.marks ?? null) : null}
+            result={phase === "feedback" ? result : null}
+            celebrate={celebrate}
+          />
           <div className="absolute top-1/2 left-full ml-1 flex -translate-y-1/2 items-center">
             <button
               onClick={() => speak(spoken)}

@@ -117,6 +117,7 @@ Guidelines:
 - Microphone access needs HTTPS or localhost.
 - Course content lives in `frontend/src/lib/course.ts`: 7 units (one per sound: th, short i, sh, v, z, j, s-clusters), each with 5 lessons (Meet the sound, Words, Pairs, Sentences, Unit review) built from intro, listen ("which word do you hear?") and say exercises. L1 is Spanish, so there's no picker.
 - In say texts, `[brackets]` mark the letters of the unit's sound (`mo[th]er`). Each bracket must match one target sound in the backend's espeak output for that word; re-check all texts against the backend tokenizer after editing content.
+- Every sound in a say text gets its own underline, using the letter splits in `frontend/src/lib/soundSplits.ts` ("three" → th|r|ee). After editing content, run `node scripts/sound-splits.mjs` from `frontend/` with the backend running: it checks every bracket against the backend's expected sounds and regenerates that file.
 - Grading is per unit sound, not overall score (`frontend/src/lib/judge.ts`): slips on other sounds are ignored, and in the short-i unit "close" counts as a miss.
 - Progress, XP and streaks are saved in localStorage (`frontend/src/lib/progress.ts`) until there are accounts.
 - Result colors: ok = green, close = yellow, wrong / missing / extra = red. Learners never see IPA (`soundNames.ts` turns symbols into letters).
