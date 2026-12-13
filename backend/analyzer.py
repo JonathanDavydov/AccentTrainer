@@ -29,9 +29,10 @@ class InputError(ValueError):
 
 
 def decode_audio(data: bytes) -> np.ndarray:
-    with tempfile.NamedTemporaryFile(suffix=".audio") as f:
+    # delete=False + close before ffmpeg runs: Windows can't open a file another handle holds open.
+    with tempfile.NamedTemporaryFile(suffix=".audio", delete=False) as f:
         f.write(data)
-        f.flush()
+    try:
         proc = subprocess.run(
             ["ffmpeg", "-nostdin", "-loglevel", "error",
              "-protocol_whitelist", "file", "-format_whitelist", ALLOWED_DEMUXERS,
@@ -40,6 +41,8 @@ def decode_audio(data: bytes) -> np.ndarray:
             capture_output=True,
             timeout=30,
         )
+    finally:
+        os.unlink(f.name)
     if proc.returncode != 0:
         raise InputError("Could not read the audio file.")
     audio = np.frombuffer(proc.stdout, dtype=np.float32)
