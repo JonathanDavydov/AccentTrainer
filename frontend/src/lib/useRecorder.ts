@@ -2,27 +2,31 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export const WAVE_BARS = 40;
-const BAR_MS = 80;
-const MAX_MS = WAVE_BARS * BAR_MS;
+export const WAVE_BARS = 128;
+// Bar height on a decibel scale like hearing: -50 dB (room hush) → 0, 0 dB → 1.
+const FLOOR_DB = -50;
+const loudness = (peak: number) => Math.max(0, Math.min(1, 1 - (20 * Math.log10(peak + 1e-6)) / FLOOR_DB));
+const silent = () => Array<number>(WAVE_BARS).fill(0);
+const padded = (history: number[]) => [...history, ...Array<number>(WAVE_BARS - history.length).fill(0)];
 
 export type RecorderState = "idle" | "recording";
 
-export function useRecorder(onDone: (audio: Blob) => void) {
+/** Records until the waveform reaches its last bar (after `maxMs`) or `stop` is called. */
+export function useRecorder(onDone: (audio: Blob) => void, maxMs = 2600) {
+  const barMs = maxMs / WAVE_BARS;
   const [state, setState] = useState<RecorderState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
-  const [levels, setLevels] = useState<number[]>([]);
+  const [levels, setLevels] = useState<number[]>(silent);
+  const [lit, setLit] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [playProgress, setPlayProgress] = useState(0);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const meterRef = useRef<{ ctx: AudioContext; timer: ReturnType<typeof setInterval> } | null>(null);
-  const stopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const durationRef = useRef(0);
-  const startedAtRef = useRef(0);
+  const backstopRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const playerRef = useRef<HTMLAudioElement | null>(null);
+  const playTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const historyRef = useRef<number[]>([]);
   const unmountedRef = useRef(false);
   const onDoneRef = useRef(onDone);
 
@@ -39,16 +43,20 @@ export function useRecorder(onDone: (audio: Blob) => void) {
   }, []);
 
   const stopPlayback = useCallback(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    rafRef.current = null;
-    audioRef.current?.pause();
-    audioRef.current = null;
+    if (playTimerRef.current) clearInterval(playTimerRef.current);
+    playTimerRef.current = null;
+    const audio = playerRef.current;
+    if (audio) {
+      audio.onended = null;
+      audio.pause();
+    }
+    playerRef.current = null;
+    setLit(0);
     setPlaying(false);
-    setPlayProgress(0);
   }, []);
 
   const stop = useCallback(() => {
-    if (stopTimerRef.current) clearTimeout(stopTimerRef.current);
+    if (backstopRef.current) clearTimeout(backstopRef.current);
     const rec = recorderRef.current;
     if (rec && rec.state !== "inactive") rec.stop();
   }, []);
@@ -74,8 +82,8 @@ export function useRecorder(onDone: (audio: Blob) => void) {
     } catch (e) {
       setError(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? "Microphone access is blocked. Allow it from the icon in the address bar, then try again."
-          : "No microphone found. Plug one in and try again.",
+          ? "Microphone access was blocked. Allow it in your browser's address bar and try again."
+          : "No microphone found.",
       );
       return;
     }
@@ -93,8 +101,8 @@ export function useRecorder(onDone: (audio: Blob) => void) {
     rec.ondataavailable = (e) => chunks.push(e.data);
     rec.onstop = () => {
       stopMeter();
+      setLit(0);
       stream.getTracks().forEach((t) => t.stop());
-      durationRef.current = (performance.now() - startedAtRef.current) / 1000;
       setState("idle");
       if (unmountedRef.current) return;
       const blob = new Blob(chunks, { type: rec.mimeType });
@@ -105,46 +113,43 @@ export function useRecorder(onDone: (audio: Blob) => void) {
 
     const ctx = new AudioContext();
     const analyser = ctx.createAnalyser();
-    analyser.fftSize = 1024;
+    analyser.fftSize = 512;
     ctx.createMediaStreamSource(stream).connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
-    const history: number[] = [];
+    historyRef.current = [];
     const tick = () => {
       analyser.getFloatTimeDomainData(samples);
       let peak = 0;
       for (const s of samples) peak = Math.max(peak, Math.abs(s));
-      history.push(Math.max(0, Math.min(1, 1 + Math.log10(peak + 1e-4) / 2.5)));
-      setLevels([...history]);
+      const history = historyRef.current;
+      if (history.length >= WAVE_BARS) return;
+      history.push(loudness(peak));
+      setLevels(padded(history));
+      setLit(history.length);
+      if (history.length === WAVE_BARS) stop();
     };
-    meterRef.current = { ctx, timer: setInterval(tick, BAR_MS) };
+    meterRef.current = { ctx, timer: setInterval(tick, barMs) };
 
-    setLevels([]);
-    startedAtRef.current = performance.now();
+    setLevels(silent());
+    setLit(0);
     rec.start();
     setState("recording");
-    stopTimerRef.current = setTimeout(stop, MAX_MS);
+    backstopRef.current = setTimeout(stop, maxMs + 1000);
   }
 
+  /** Plays the last recording, lighting the bars left to right in step with the audio. */
   function play() {
     if (!audioUrl || state === "recording") return;
     stopPlayback();
     const audio = new Audio(audioUrl);
-    audioRef.current = audio;
+    playerRef.current = audio;
+    const bars = historyRef.current.length;
     audio.onended = stopPlayback;
-    audio.onerror = () => {
-      stopPlayback();
-      setError("Couldn't play your recording. Record it again.");
-    };
-    const step = () => {
-      const total = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : durationRef.current;
-      setPlayProgress(total ? Math.min(1, audio.currentTime / total) : 0);
-      rafRef.current = requestAnimationFrame(step);
-    };
     audio
       .play()
       .then(() => {
         setPlaying(true);
-        rafRef.current = requestAnimationFrame(step);
+        playTimerRef.current = setInterval(() => setLit(Math.min(bars, Math.ceil((audio.currentTime * 1000) / barMs))), barMs);
       })
       .catch(() => {
         stopPlayback();
@@ -152,5 +157,5 @@ export function useRecorder(onDone: (audio: Blob) => void) {
       });
   }
 
-  return { state, error, audioUrl, levels, playing, playProgress, start, stop, play, stopPlayback };
+  return { state, error, audioUrl, levels, lit, playing, start, stop, play, stopPlayback };
 }

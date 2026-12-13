@@ -1,149 +1,90 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
-import { UNITS, type LessonKind, type Unit } from "@/lib/course";
+import { UNITS, type Lesson } from "@/lib/course";
 import { UPCOMING_UNITS } from "@/lib/courses";
 import { useProgress } from "@/lib/progress";
 import { lessonLetters } from "@/lib/soundNames";
-import { ChatIcon, CheckIcon, HeadphonesIcon, LockIcon, MicIcon, SparkleIcon, TrophyIcon } from "./Icons";
-import { Mascot } from "./Mascot";
 
-const WIDTH = 340;
-const STEP = 156;
-const NODE = 76;
-const OFFSETS = [0, 62, 88, 62, 0];
+function useDone() {
+  const { lessons } = useProgress();
+  return (id: string) => lessons[id]?.completed ?? false;
+}
 
-const ICON: Record<LessonKind, ReactNode> = {
-  intro: <SparkleIcon />,
-  words: <MicIcon className="size-8" />,
-  pairs: <HeadphonesIcon />,
-  sentences: <ChatIcon />,
-  review: <TrophyIcon />,
-};
+function useCurrentLesson(): Lesson {
+  const isDone = useDone();
+  return UNITS.flatMap((u) => u.lessons).find((l) => !isDone(l.id)) ?? UNITS[0].lessons[0];
+}
 
-export function CourseMap() {
-  const { lessons: done } = useProgress();
-  const isDone = (id: string) => done[id]?.completed ?? false;
-  const current = UNITS.flatMap((u) => u.lessons).find((l, i, all) => !isDone(l.id) && (i === 0 || isDone(all[i - 1].id) || l.id.endsWith("-1")));
-
+export function StartLink() {
+  const isDone = useDone();
+  const current = useCurrentLesson();
+  const started = UNITS.some((u) => u.lessons.some((l) => isDone(l.id)));
   return (
-    <div className="flex flex-col gap-10 pb-48">
-      {UNITS.map((unit, ui) => (
-        <UnitSection key={unit.id} unit={unit} index={ui} isDone={isDone} currentId={current?.id ?? null} />
-      ))}
-      {UPCOMING_UNITS.map((u, i) => (
-        <section key={u.title} aria-label={`Unit ${UNITS.length + i + 1}: ${u.title}, coming soon`} className="flex items-center gap-4 rounded-3xl border-2 border-dashed border-line-strong bg-surface/70 p-4">
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-line text-line-strong">
-            <LockIcon />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-xl leading-tight font-black text-ink-soft">
-              Unit {UNITS.length + i + 1}: {u.title}
-            </h2>
-            <p className="text-sm leading-snug font-semibold text-ink-soft">{u.summary}</p>
-          </div>
-          <span className="shrink-0 rounded-xl bg-line px-2.5 py-1 text-sm font-extrabold text-ink-soft">Coming soon</span>
-        </section>
-      ))}
-      <div className="flex flex-col items-center gap-2 text-center">
-        <Mascot mood="cheer" size={72} />
-        <p className="max-w-64 font-bold text-ink-soft">More sounds are on the way. Keep your streak going!</p>
-      </div>
-    </div>
+    <Link href={`/practice/${current.id}`} className="inline-block rounded-xl bg-brand px-5 py-3 font-bold text-brand-ink hover:opacity-90">
+      {started ? "Continue practicing" : "Start practicing"}
+    </Link>
   );
 }
 
-function UnitSection({ unit, index, isDone, currentId }: { unit: Unit; index: number; isDone: (id: string) => boolean; currentId: string | null }) {
-  const flip = index % 2 ? -1 : 1;
-  const points = unit.lessons.map((_, i) => ({ x: WIDTH / 2 + OFFSETS[i] * flip, y: NODE / 2 + 8 + i * STEP }));
-  const height = points[points.length - 1].y + NODE / 2 + 48;
-  const completed = unit.lessons.filter((l) => isDone(l.id)).length;
-  const curve = (a: { x: number; y: number }, b: { x: number; y: number }) => `M${a.x} ${a.y} C${a.x} ${a.y + STEP / 2} ${b.x} ${b.y - STEP / 2} ${b.x} ${b.y}`;
-
+export function CourseMap() {
+  const isDone = useDone();
   return (
-    <section aria-labelledby={`unit-${unit.id}`}>
-      <div className="flex items-center gap-4 rounded-3xl p-4 text-white shadow-[0_5px_0_var(--edge)]" style={{ background: unit.color, "--edge": unit.edge } as CSSProperties}>
-        <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-2xl font-black" style={{ color: unit.color }}>
-          {lessonLetters(unit.sounds)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 id={`unit-${unit.id}`} className="text-xl leading-tight font-black">
-            Unit {index + 1}: {unit.title}
-          </h2>
-          <p className="text-sm leading-snug font-semibold text-white/90">{unit.summary}</p>
-        </div>
-        <span className="shrink-0 rounded-xl bg-white/20 px-2.5 py-1 text-sm font-extrabold" title="Lessons done">
-          {completed}/{unit.lessons.length}
-        </span>
+    <section className="flex flex-col gap-6">
+      <div>
+        <h2 className="font-display text-3xl font-bold tracking-tight">Pick a sound</h2>
+        <p className="mt-2 max-w-[60ch] text-ink-soft">
+          Each sound has five short lessons: meet the sound, words, pairs, sentences and a review.
+        </p>
       </div>
-
-      <div className="relative mx-auto mt-16" style={{ width: WIDTH, height }}>
-        <svg className="absolute inset-0" width={WIDTH} height={height} aria-hidden="true">
-          {points.slice(1).map((p, i) => (
-            <path
-              key={i}
-              d={curve(points[i], p)}
-              fill="none"
-              strokeWidth="10"
-              strokeLinecap="round"
-              stroke={isDone(unit.lessons[i].id) ? unit.color : "#cdd5e2"}
-              strokeDasharray={isDone(unit.lessons[i].id) ? undefined : "2 18"}
-              opacity={isDone(unit.lessons[i].id) ? 0.55 : 1}
-            />
-          ))}
-        </svg>
-
-        {unit.lessons.map((lesson, i) => {
-          const p = points[i];
-          const complete = isDone(lesson.id);
-          const unlocked = i === 0 || isDone(unit.lessons[i - 1].id);
-          const isCurrent = lesson.id === currentId;
-          const size = lesson.kind === "review" ? NODE + 8 : NODE;
-          const mascotLeft = p.x >= WIDTH / 2;
+      <ol className="grid gap-3 sm:grid-cols-2">
+        {UNITS.map((unit, i) => {
+          const done = unit.lessons.filter((l) => isDone(l.id)).length;
           return (
-            <div key={lesson.id} className="absolute flex flex-col items-center" style={{ left: p.x - 70, top: p.y - size / 2, width: 140 }}>
-              {isCurrent && (
-                <span className="start-bubble absolute -top-11 left-1/2 z-10 rounded-xl border-2 border-line-strong bg-surface px-3 py-1 text-sm font-black whitespace-nowrap" style={{ color: unit.color }}>
-                  {complete ? "Practice" : "Start"}
+            <li key={unit.id} className="rounded-2xl border border-line bg-surface p-4">
+              <div className="flex items-center gap-4">
+                <span className="grid min-w-16 place-items-center font-display text-2xl font-extrabold text-highlight">{lessonLetters(unit.sounds)}</span>
+                <span className="flex-1">
+                  <span className="block text-sm text-ink-soft">Sound {i + 1}</span>
+                  <span className="block font-display text-lg font-bold">{unit.title}</span>
+                  <span className="block text-sm text-ink-soft">{unit.summary}</span>
                 </span>
-              )}
-              {unlocked ? (
-                <Link
-                  href={`/practice/${lesson.id}`}
-                  aria-label={`${lesson.title}${complete ? ", done" : ""}`}
-                  className={`btn-3d relative isolate grid place-items-center rounded-full text-white ${isCurrent ? "node-halo" : ""}`}
-                  style={{ width: size, height: size, "--face": unit.color, "--edge": unit.edge } as CSSProperties}
-                >
-                  {ICON[lesson.kind]}
-                  {complete && (
-                    <span className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full border-[3px] border-white bg-ok text-white">
-                      <CheckIcon className="size-4" />
-                    </span>
-                  )}
-                </Link>
-              ) : (
-                <span
-                  aria-label={`${lesson.title}, locked`}
-                  role="img"
-                  className="grid place-items-center rounded-full bg-line text-line-strong shadow-[0_4px_0_var(--line-strong)]"
-                  style={{ width: size, height: size }}
-                >
-                  <LockIcon />
+                <span className="text-sm text-ink-soft">
+                  {done}/{unit.lessons.length}
                 </span>
-              )}
-              <span className={`mt-2 rounded-lg bg-bg/85 px-2 py-0.5 text-center text-sm leading-tight font-extrabold ${unlocked ? "text-ink" : "text-ink-soft"}`}>
-                {lesson.title}
-              </span>
-              {isCurrent && (
-                <div className="mascot-bob absolute top-0" style={mascotLeft ? { right: "calc(50% + 52px)" } : { left: "calc(50% + 52px)" }}>
-                  <Mascot size={70} />
-                </div>
-              )}
-            </div>
+              </div>
+              <ul className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+                {unit.lessons.map((lesson) => {
+                  const complete = isDone(lesson.id);
+                  return (
+                    <li key={lesson.id}>
+                      <Link
+                        href={`/practice/${lesson.id}`}
+                        className={`flex items-center gap-1.5 rounded-lg border-[1.5px] px-2.5 py-1 text-sm font-bold hover:border-brand ${
+                          complete ? "border-ok/50 text-ok" : "border-line text-ink"
+                        }`}
+                      >
+                        {complete && <span aria-hidden="true">✓</span>}
+                        {lesson.title}
+                        {complete && <span className="sr-only">(done)</span>}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
           );
         })}
-      </div>
+        {UPCOMING_UNITS.map((u) => (
+          <li key={u.title} className="flex items-center gap-4 rounded-2xl border border-dashed border-line p-4 text-ink-soft">
+            <span className="flex-1">
+              <span className="block text-sm">Coming soon</span>
+              <span className="block font-display text-lg font-bold">{u.title}</span>
+              <span className="block text-sm">{u.summary}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
