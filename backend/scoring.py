@@ -1,11 +1,12 @@
 from align import is_vowel
 
 # Cut-offs on forced-alignment goodness (gop), calibrated against speechocean762 teacher scores
-# in ml/analysis/calibration.ipynb.
-GOP_MISSING_OK = -3.0
-GOP_SWAP_OK = -1.0
+# in ml/analysis/balanced_eval.py.
+GOP_MISSING_OK = 0.0
+GOP_SWAP_OK = -0.5
 GOP_SWAP_WRONG = -6.0
-CLOSE_SCORE = 0.25  # only used when forced alignment fails
+WORD_CHECK = 0.6  # a word with this share of its sounds off is graded with the strict rules
+CLOSE_SCORE = 0.25  # strict rules, and when forced alignment fails
 CREDIT = {"ok": 1.0, "close": 0.6, "wrong": 0.0, "missing": 0.0}
 EXTRA_PENALTY = 0.5
 
@@ -59,16 +60,37 @@ def _starts_s_cluster(expected: list[tuple[str, int]], e_idx: int) -> bool:
     return phone == "s" and first_of_word and nxt is not None and nxt[1] == word and not is_vowel(nxt[0])
 
 
+def strict_swap(expected: str, heard: str, confidence: float | None) -> str:
+    return "close" if is_near_miss(expected, heard) or (confidence or 0) >= CLOSE_SCORE else "wrong"
+
+
 def grade_swap(expected: str, heard: str, gop: float | None, confidence: float | None) -> str:
     if (expected, heard) in SPELLING_VARIANTS:
         return "ok"
     if gop is None:
-        return "close" if is_near_miss(expected, heard) or (confidence or 0) >= CLOSE_SCORE else "wrong"
+        return strict_swap(expected, heard, confidence)
     if gop >= GOP_SWAP_OK:
         return "ok"
     if (expected, heard) in LESSON_MISTAKES:
         return "close" if is_near_miss(expected, heard) else "wrong"
     return "wrong" if gop < GOP_SWAP_WRONG else "close"
+
+
+def _is_off(op: dict) -> bool:
+    if op["status"] == "ok":
+        return False
+    if op["status"] == "wrong":
+        return (op["expected"], op["heard"]) not in SPELLING_VARIANTS
+    gop = op.get("gop")
+    return gop is None or gop < GOP_MISSING_OK
+
+
+def broken_words(expected: list[tuple[str, int]], ops: list[dict]) -> set[int]:
+    off: dict[int, list[bool]] = {}
+    for op in ops:
+        if op["e_idx"] is not None:
+            off.setdefault(expected[op["e_idx"]][1], []).append(_is_off(op))
+    return {w for w, flags in off.items() if sum(flags) / len(flags) >= WORD_CHECK}
 
 
 def _score(items: list[dict], n_expected: int) -> float:
@@ -86,6 +108,7 @@ def build_response(
     expected: list[tuple[str, int]],
     ops: list[dict],
 ) -> dict:
+    broken = broken_words(expected, ops)
     phonemes = []
     for k, op in enumerate(ops):
         status, score, heard = op["status"], op.get("score"), op["heard"]
@@ -101,7 +124,10 @@ def build_response(
             score = None
         else:
             word_index = expected[op["e_idx"]][1]
-            if status == "wrong":
+            if word_index in broken:
+                if status == "wrong":
+                    status = strict_swap(op["expected"], heard, score)
+            elif status == "wrong":
                 status = grade_swap(op["expected"], heard, gop, score)
                 if status == "ok" and op.get("fa_prob") is not None:
                     score = max(score or 0.0, op["fa_prob"])

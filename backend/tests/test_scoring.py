@@ -92,7 +92,12 @@ def test_lesson_mistake_stays_wrong_unless_model_was_torn():
 def test_other_swaps_graded_by_gop():
     assert graded(run(["bed"], [["b", "ɛ", "d"]], ["b", "æ", "d"], gops={"ɛ": -3.0}))[1] == ("ɛ", "æ", "close")
     assert graded(run(["bed"], [["b", "ɛ", "d"]], ["b", "æ", "d"], gops={"ɛ": -7.0}))[1] == ("ɛ", "æ", "wrong")
-    assert graded(run(["bed"], [["b", "ɛ", "d"]], ["b", "æ", "d"], gops={"ɛ": -0.8}))[1] == ("ɛ", "æ", "ok")
+    assert graded(run(["bed"], [["b", "ɛ", "d"]], ["b", "æ", "d"], gops={"ɛ": -0.4}))[1] == ("ɛ", "æ", "ok")
+
+
+def test_broken_word_graded_strictly():
+    r = run(["bed"], [["b", "ɛ", "d"]], ["p", "æ", "t"], gops={"b": -3.0, "ɛ": -3.0, "d": -3.0})
+    assert [p["status"] for p in r["phonemes"]] == ["wrong", "close", "wrong"]
 
 
 def test_spelling_variant_is_ok():
@@ -102,8 +107,8 @@ def test_spelling_variant_is_ok():
 
 
 def test_dropped_sound_found_by_forced_alignment_is_ok():
-    r = run(["we"], [["w", "iː"]], ["iː"], gops={"w": -2.0})
+    r = run(["we"], [["w", "iː"]], ["iː"], gops={"w": 0.0})
     assert graded(r)[0] == ("w", "w", "ok")
     assert r["phonemes"][0]["score"] == 0.7
-    r = run(["we"], [["w", "iː"]], ["iː"], gops={"w": -5.0})
+    r = run(["we"], [["w", "iː"]], ["iː"], gops={"w": -1.0})
     assert graded(r)[0] == ("w", None, "missing")
